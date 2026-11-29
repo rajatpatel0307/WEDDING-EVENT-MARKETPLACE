@@ -33,6 +33,7 @@ const getSavedSidebarState = () => {
 export default function CustomerLayout() {
   useCommunicationCounts(customerRequest);
   const location = useLocation();
+  const isMessagesPage = location.pathname.replace(/\/$/, "") === "/customer/messages";
 
   const [collapsed, setCollapsed] = useState(
     getSavedSidebarState
@@ -110,11 +111,11 @@ export default function CustomerLayout() {
 
   return (
     <div
-      className="
-        min-h-screen bg-[#f6f8f7]
+      className={`
+        ${isMessagesPage ? "h-dvh overflow-hidden" : "min-h-screen"} bg-[#f6f8f7]
         font-sans text-[13px]
         leading-relaxed text-[#2e4439]
-      "
+      `}
     >
       {/* ======================================
           MOBILE BACKDROP
@@ -152,7 +153,7 @@ export default function CustomerLayout() {
 
       <div
         className={`
-          min-h-screen
+          ${isMessagesPage ? "flex h-full min-h-0 flex-col [&>header]:shrink-0" : "min-h-screen"}
           min-w-0
           transition-[margin-left]
           duration-200 ease-in-out
@@ -173,12 +174,13 @@ export default function CustomerLayout() {
 
         <main
           id="main-content"
-          className="
+          className={`
             mx-auto w-full max-w-[1700px]
             min-w-0 px-4 py-6
             sm:px-6
             lg:px-8 lg:py-7
-          "
+            ${isMessagesPage ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""}
+          `}
         >
           <Outlet />
         </main>

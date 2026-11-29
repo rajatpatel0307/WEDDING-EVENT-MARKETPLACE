@@ -1,12 +1,12 @@
 import ChatPage from "../../communication/ChatPage";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, CalendarHeart, Heart, MessageCircle, Paperclip, Sparkles } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 
 const messageStyles = [
-  "min-w-0 [&_.comm-root]:text-[#405044]!",
+  "h-full min-h-0 min-w-0 [&_.comm-root]:flex [&_.comm-root]:h-full [&_.comm-root]:min-h-0 [&_.comm-root]:flex-col [&_.comm-root]:text-[#405044]!",
   // The two-pane conversation workspace.
-  "[&_.comm-chat]:h-[min(760px,calc(100dvh-240px))]! [&_.comm-chat]:min-h-[540px]! [&_.comm-chat]:rounded-[24px]! [&_.comm-chat]:border-[#e6e0d5]! [&_.comm-chat]:shadow-[0_12px_40px_#4c422607]!",
-  "md:[&_.comm-chat]:grid-cols-[300px_minmax(0,1fr)]! xl:[&_.comm-chat]:grid-cols-[340px_minmax(0,1fr)]! max-sm:[&_.comm-chat]:h-[calc(100dvh-220px)]! max-sm:[&_.comm-chat]:min-h-[440px]!",
+  "[&_.comm-chat]:h-auto! [&_.comm-chat]:min-h-0! [&_.comm-chat]:flex-1 [&_.comm-chat]:rounded-[24px]! [&_.comm-chat]:border-[#e6e0d5]! [&_.comm-chat]:shadow-[0_12px_40px_#4c422607]!",
+  "md:[&_.comm-chat]:grid-cols-[300px_minmax(0,1fr)]! xl:[&_.comm-chat]:grid-cols-[340px_minmax(0,1fr)]!",
   "[&_.comm-conversations]:border-r-[#ece6dc]! [&_.comm-conversations]:bg-white",
   "[&_.comm-conversations>h2]:px-5! [&_.comm-conversations>h2]:pt-6! [&_.comm-conversations>h2]:pb-1! [&_.comm-conversations>h2]:font-serif [&_.comm-conversations>h2]:text-[23px]! [&_.comm-conversations>h2]:font-normal! [&_.comm-conversations>h2]:tracking-[-0.4px] [&_.comm-conversations>h2]:text-[#40513e]",
   "[&_.comm-search]:mx-5! [&_.comm-search]:my-4! [&_.comm-search]:min-h-11 [&_.comm-search]:gap-2.5! [&_.comm-search]:rounded-xl! [&_.comm-search]:border-[#e8e1d5]! [&_.comm-search]:bg-[#fcfaf6] [&_.comm-search]:px-3.5! [&_.comm-search]:text-[#b3a07c]! [&_.comm-search]:transition [&_.comm-search]:focus-within:border-[#c1a878]! [&_.comm-search]:focus-within:ring-4 [&_.comm-search]:focus-within:ring-[#b79c6a]/10",
@@ -48,15 +48,8 @@ const messageStyles = [
 
 function MessagesHeader({ connected }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-5 border-b border-[#e5ded1] pb-6">
-      <div>
-        <p className="flex items-center gap-2 text-[8px] font-medium uppercase tracking-[0.24em] text-[#a89065]">
-          <span className="h-px w-6 bg-[#bca478]" aria-hidden="true" />
-          The MarryNest planning room
-        </p>
-        <h1 className="mt-3 font-serif text-[38px] leading-none tracking-[-1.3px] text-[#2f4737] sm:text-[46px]">Messages<span className="text-[#b49b70]">.</span></h1>
-        <p className="mt-3 text-xs leading-relaxed text-[#8f8877]">The little conversations behind your unforgettable day.</p>
-      </div>
+    <header className="mb-5 flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-[#e5ded1] pb-5">
+      <h1 className="font-serif text-[32px] leading-none tracking-[-1px] text-[#2f4737] sm:text-[38px]">Messages</h1>
       <div className="flex flex-wrap items-center gap-3">
         <div role="status" aria-live="polite" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#e7e0d2] bg-[#fffdf8] px-3.5 py-2 text-[10px] text-[#948973]">
           <span aria-hidden="true" className={"size-1.5 rounded-full " + (connected ? "bg-[#7e9e71] shadow-[0_0_0_3px_#7e9e7110]" : "bg-[#c1a163]")} />
@@ -72,42 +65,28 @@ function MessagesHeader({ connected }) {
 
 function ConversationWelcome() {
   return (
-    <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto bg-linear-to-br from-[#faf8f2] via-[#fcfbf7] to-[#f2eee2] p-5 sm:p-7">
-      <div className="flex items-center justify-between gap-3 text-[8px] font-medium uppercase tracking-[0.2em] text-[#b6a586]">
-        <span className="inline-flex items-center gap-2"><Heart size={10} strokeWidth={1.4} aria-hidden="true" />Made for your kind of celebration</span>
-        <Sparkles size={12} strokeWidth={1.2} className="hidden shrink-0 sm:block" aria-hidden="true" />
-      </div>
-
-      <div className="m-auto w-full max-w-[610px] py-6">
+    <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-linear-to-br from-[#faf8f2] via-[#fcfbf7] to-[#f2eee2] p-5 sm:p-7">
+      <div className="m-auto w-full max-w-[560px] shrink-0 py-4">
         <div className="grid overflow-hidden rounded-2xl border border-[#e4d9c4] bg-[#fffefa] shadow-[0_12px_40px_#70603d09] xl:grid-cols-[minmax(0,1fr)_170px]">
           <div className="px-5 py-6 sm:px-6 sm:py-7 xl:px-7 xl:py-8">
             <div aria-hidden="true" className="mb-5 inline-flex size-12 items-center justify-center rounded-xl border border-[#e9ddc6] bg-[#f8f2e5] text-[#b39a6b]">
               <MessageCircle size={24} strokeWidth={1.2} />
             </div>
-            <p className="text-[8px] font-medium uppercase tracking-[0.24em] text-[#b39b70]">An invitation to connect</p>
-            <h2 className="mt-3 font-serif text-[28px] leading-[1.15] tracking-[-0.6px] text-[#40523c] sm:text-[30px] xl:text-[32px]">
-              Beautiful celebrations<br /><em className="font-normal text-[#a58c61]">begin with a hello.</em>
+            <h2 className="font-serif text-[26px] leading-tight tracking-[-0.5px] text-[#40523c] sm:text-[28px]">
+              Start a conversation
             </h2>
-            <p className="mt-4 max-w-[290px] text-xs leading-7 text-[#9b917c]">Choose a conversation to share your vision, ask the little questions, and bring every detail together.</p>
+            <p className="mt-3 max-w-[290px] text-xs leading-6 text-[#9b917c]">Select a chat or find a vendor to get started.</p>
             <Link to="/services" className="group mt-5 inline-flex min-h-10 items-center justify-center gap-3 rounded-lg border border-[#3f5940] bg-[#3f5940] px-4 py-2.5 text-[10px] font-medium tracking-wide text-white! transition hover:bg-[#2f442f] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b69b6d] motion-reduce:transition-none">
-              Find your dream team<ArrowUpRight size={13} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none" aria-hidden="true" />
+              Explore vendors<ArrowUpRight size={13} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none" aria-hidden="true" />
             </Link>
           </div>
           <div aria-hidden="true" className="relative hidden min-h-full overflow-hidden bg-[#8c876f] xl:block">
             <img src="/images/wedding-garden-640.webp" alt="" className="absolute inset-0 size-full object-cover object-[68%_center]" />
             <div className="absolute inset-0 bg-linear-to-t from-[#2e3827]/65 via-transparent to-[#7e785a]/5" />
             <div className="absolute inset-3 rounded-lg border border-white/30" />
-            <p className="absolute inset-x-6 bottom-7 font-serif text-[19px] leading-snug italic text-[#fff9e9]">For the moments<br />that matter.</p>
           </div>
         </div>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[9px] text-[#b2a286]">
-          <span className="inline-flex items-center gap-1.5"><CalendarHeart size={12} strokeWidth={1.3} aria-hidden="true" />Your plans</span>
-          <span className="inline-flex items-center gap-1.5"><Paperclip size={12} strokeWidth={1.3} aria-hidden="true" />Shared inspiration</span>
-          <span className="inline-flex items-center gap-1.5"><Heart size={12} strokeWidth={1.3} aria-hidden="true" />Every little detail</span>
-        </div>
       </div>
-
-      <p className="text-center font-serif text-[12px] italic text-[#bcad91]">A few words today. A lifetime of memories tomorrow.</p>
     </div>
   );
 }
