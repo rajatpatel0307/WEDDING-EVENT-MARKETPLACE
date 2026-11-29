@@ -89,6 +89,7 @@ export function AvailabilityCalendar({ id }) {
 
 
 export default function DetailPage() {
+  const galleryRef = useRef(null);
   const { id } = useParams(),
     location = useLocation(),
     [params, setParams] = useSearchParams(),
@@ -198,7 +199,7 @@ export default function DetailPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)] lg:gap-7">
         <div className="min-w-0">
           <div id="listing-gallery" className="scroll-mt-40">
-            <MediaGallery key={`${galleryType}:${id}`} type={galleryType} id={id} variant="profile" fallbackImage={item.cover || item.image} title={item.name} />
+            <MediaGallery ref={galleryRef} key={`${galleryType}:${id}`} type={galleryType} id={id} variant="profile" fallbackImage={item.cover || item.image} title={item.name} />
           </div>
           <header className={`${panel} relative z-[1] mx-3 -mt-10 overflow-hidden sm:mx-5`}>
             <div className="flex items-start justify-between gap-4 p-5 sm:p-6">
@@ -214,7 +215,7 @@ export default function DetailPage() {
               </a>
             </div>
             <div className="grid grid-cols-2 divide-[#e9e0dc] border-t border-[#eee7e3] bg-[#fdfbfa] text-sm text-[#79676f] sm:grid-cols-4 sm:divide-x">
-              <a href="#listing-gallery" className="flex min-h-14 items-center justify-center gap-2 px-2 py-3 hover:bg-[#f5eeeb]"><Images size={17} aria-hidden="true" />Photos</a>
+              <button type="button" onClick={() => galleryRef.current?.open()} aria-haspopup="dialog" className="flex min-h-14 items-center justify-center gap-2 px-2 py-3 hover:bg-[#f5eeeb]"><Images size={17} aria-hidden="true" />Photos</button>
               <WishlistButton type={pack || params.get("package") ? "Package" : "Service"} id={pack ? id : params.get("package") || item.id} className="flex min-h-14 items-center justify-center gap-2 px-2 py-3 text-sm hover:bg-[#f5eeeb] aria-pressed:text-rose-brand" />
               <a href="#listing-reviews" className="flex min-h-14 items-center justify-center gap-2 border-t border-[#eee7e3] px-2 py-3 hover:bg-[#f5eeeb] sm:border-t-0"><Star size={17} aria-hidden="true" />Reviews</a>
               <button type="button" className="flex min-h-14 items-center justify-center gap-2 border-t border-[#eee7e3] px-2 py-3 hover:bg-[#f5eeeb] sm:border-t-0" onClick={async () => {
@@ -257,6 +258,15 @@ export default function DetailPage() {
             </div>
           </section>
           <VendorEnquiry key={`${galleryType}:${id}`} vendor={{ id: item.vendorId, name: hostName }} services={[item]} onMessage={message} busy={busy} contextId={`${galleryType}:${id}`} exploreHref="#listing-packages" exploreLabel="View packages" />
+          <section id="listing-packages" className={`${panel} scroll-mt-40 p-5 sm:p-7`} aria-labelledby="service-packages-title">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-rose-brand">Find your perfect fit</p>
+            <h2 id="service-packages-title" className="font-serif text-[28px] tracking-[-0.6px]">Packages for your celebration</h2>
+            {d.packages.length ? <div className="mt-5 space-y-4">{d.packages.map((entry) => <article key={entry.id} className="rounded-lg border border-[#eadfe0] bg-[#fdfafa] p-5"><div className="flex flex-wrap items-start justify-between gap-3"><h3 className="mb-0 text-lg font-semibold text-[#67525c]">{entry.name}</h3><p className="text-xl font-semibold text-rose-brand">{money(entry.price)}</p></div><p className="mt-2 text-sm leading-6 text-[#88767f]">{entry.description}</p><div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm text-[#99868e]"><Users size={15} aria-hidden="true" />{entry.minGuests || "Flexible"}–{entry.maxGuests || "flexible"} guests</span><button type="button" className={`${action} min-h-10 rounded-lg border border-[#dfc5cb] bg-white px-4 py-2 text-rose-brand hover:bg-[#f4eaec]`} disabled={!packageBookingAllowed} title={!packageBookingAllowed ? "Booking is currently unavailable for this service." : undefined} onClick={() => begin("book", entry.id)}>Choose package</button></div></article>)}</div> : <div className="mt-5 flex items-start gap-3 rounded-lg bg-[#faf8f5] p-4"><PackageOpen size={23} className="mt-0.5 text-[#a48690]" aria-hidden="true" /><div><p className="text-sm font-medium text-[#67525c]">A celebration, tailored to you.</p><p className="mt-1 text-sm leading-6 text-[#88767f]">No packages published yet. Message the vendor to discuss your requirements.</p></div></div>}
+          </section>
+          <section id="listing-policies" className={`${panel} scroll-mt-40 p-5 sm:p-7`} aria-labelledby="service-policies-title">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-rose-brand">Before you book</p><h2 id="service-policies-title" className="font-serif text-[28px] tracking-[-0.6px]">The finer details</h2>
+            <div className="mt-4 divide-y divide-[#eee7e3]">{[["Cancellation", d.policies.cancellation], ["Refund", d.policies.refund], ["Rescheduling", d.policies.rescheduling], ["Terms", d.policies.terms]].map(([label, value]) => <details key={label} className="group"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium text-[#67525c] [&::-webkit-details-marker]:hidden">{label}<ChevronDown size={16} className="text-[#a48690] transition-transform group-open:rotate-180" aria-hidden="true" /></summary><p className="pb-4 text-sm leading-6 text-[#88767f]">{value || "Confirm the terms with your vendor before submitting a booking."}</p></details>)}</div>
+          </section>
           <p className="flex items-start gap-2 px-2 text-sm leading-6 text-[#94818a]"><ShieldCheck size={17} className="mt-1" aria-hidden="true" />Discuss your date and requirements directly with the vendor before booking.</p>
         </aside>
 
@@ -276,17 +286,7 @@ export default function DetailPage() {
             {d.items.length ? <ul className="divide-y divide-[#eee7e3]">{d.items.map((entry) => <li key={entry.id} className="flex items-start justify-between gap-5 py-3 text-sm"><span className="text-[#67525c]">{entry.name}{entry.description && <small className="mt-1 block text-xs leading-5 text-[#99868e]">{entry.description}</small>}</span><strong className="shrink-0 font-medium text-[#548863]">{entry.included ? "Included" : money(entry.price)}</strong></li>)}</ul> : <p className="text-sm leading-6 text-[#88767f]">Contact the vendor to discuss your requirements.</p>}
           </section>
 
-          <section id="listing-packages" className={`${panel} mt-6 scroll-mt-40 p-5 sm:p-7`} aria-labelledby="service-packages-title">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-rose-brand">Find your perfect fit</p>
-            <h2 id="service-packages-title" className="font-serif text-[28px] tracking-[-0.6px]">Packages for your celebration</h2>
-            {d.packages.length ? <div className="mt-5 space-y-4">{d.packages.map((entry) => <article key={entry.id} className="rounded-lg border border-[#eadfe0] bg-[#fdfafa] p-5"><div className="flex flex-wrap items-start justify-between gap-3"><h3 className="mb-0 text-lg font-semibold text-[#67525c]">{entry.name}</h3><p className="text-xl font-semibold text-rose-brand">{money(entry.price)}</p></div><p className="mt-2 text-sm leading-6 text-[#88767f]">{entry.description}</p><div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm text-[#99868e]"><Users size={15} aria-hidden="true" />{entry.minGuests || "Flexible"}–{entry.maxGuests || "flexible"} guests</span><button type="button" className={`${action} min-h-10 rounded-lg border border-[#dfc5cb] bg-white px-4 py-2 text-rose-brand hover:bg-[#f4eaec]`} disabled={!packageBookingAllowed} title={!packageBookingAllowed ? "Booking is currently unavailable for this service." : undefined} onClick={() => begin("book", entry.id)}>Choose package</button></div></article>)}</div> : <div className="mt-5 flex items-start gap-3 rounded-lg bg-[#faf8f5] p-4"><PackageOpen size={23} className="mt-0.5 text-[#a48690]" aria-hidden="true" /><div><p className="text-sm font-medium text-[#67525c]">A celebration, tailored to you.</p><p className="mt-1 text-sm leading-6 text-[#88767f]">No packages published yet. Message the vendor to discuss your requirements.</p></div></div>}
-          </section>
-
           {!item.offer && <div id="listing-availability" className="mt-6 scroll-mt-40"><AvailabilityCalendar id={item.id} /></div>}
-          <section id="listing-policies" className={`${panel} mt-6 scroll-mt-40 p-5 sm:p-7`} aria-labelledby="service-policies-title">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-rose-brand">Before you book</p><h2 id="service-policies-title" className="font-serif text-[28px] tracking-[-0.6px]">The finer details</h2>
-            <div className="mt-4 divide-y divide-[#eee7e3]">{[["Cancellation", d.policies.cancellation], ["Refund", d.policies.refund], ["Rescheduling", d.policies.rescheduling], ["Terms", d.policies.terms]].map(([label, value]) => <details key={label} className="group"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium text-[#67525c] [&::-webkit-details-marker]:hidden">{label}<ChevronDown size={16} className="text-[#a48690] transition-transform group-open:rotate-180" aria-hidden="true" /></summary><p className="pb-4 text-sm leading-6 text-[#88767f]">{value || "Confirm the terms with your vendor before submitting a booking."}</p></details>)}</div>
-          </section>
           <div id="listing-reviews" className={`${panel} mt-6 scroll-mt-40 p-5 sm:p-7`}><PublicReviews key={`${galleryType}:${id}`} type={galleryType} id={id} ratingSummary={ratingSummary} /></div>
         </div>
       </div>
@@ -424,6 +424,7 @@ function VendorEnquiry({ vendor, services, onMessage, busy, contextId, exploreHr
 }
 
 function VendorProfile({ data, ratingSummary, onMessage, busy }) {
+  const galleryRef = useRef(null);
   const { vendor, services = [], categories = [], locations = [] } = data;
   const [shareNotice, setShareNotice] = useState("");
   const [activeSection, setActiveSection] = useState("listing-overview");
@@ -458,7 +459,7 @@ function VendorProfile({ data, ratingSummary, onMessage, busy }) {
       </nav>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)] lg:gap-7">
         <div className="min-w-0">
-          <div id="vendor-gallery" className="scroll-mt-40"><MediaGallery type="vendors" id={vendor.id} variant="profile" fallbackImage={vendor.cover || vendor.image} title={vendor.name} /></div>
+          <div id="vendor-gallery" className="scroll-mt-40"><MediaGallery ref={galleryRef} type="vendors" id={vendor.id} variant="profile" fallbackImage={vendor.cover || vendor.image} title={vendor.name} /></div>
           <header className={`${panel} relative z-[1] mx-3 -mt-10 overflow-hidden sm:mx-5`}>
             <div className="flex items-start justify-between gap-4 p-5 sm:p-6">
               <div className="min-w-0">
@@ -471,7 +472,7 @@ function VendorProfile({ data, ratingSummary, onMessage, busy }) {
               </a>
             </div>
             <div className="grid grid-cols-2 divide-[#e9e0dc] border-t border-[#eee7e3] bg-[#fdfbfa] text-sm text-[#79676f] sm:grid-cols-4 sm:divide-x">
-              <a href="#vendor-gallery" className="flex min-h-14 items-center justify-center gap-2 px-2 py-3 hover:bg-[#f5eeeb]"><Images size={17} aria-hidden="true" />Photos</a>
+              <button type="button" onClick={() => galleryRef.current?.open()} aria-haspopup="dialog" className="flex min-h-14 items-center justify-center gap-2 px-2 py-3 hover:bg-[#f5eeeb]"><Images size={17} aria-hidden="true" />Photos</button>
               <WishlistButton type="Vendor" id={vendor.id} className="flex min-h-14 items-center justify-center gap-2 px-2 py-3 text-sm hover:bg-[#f5eeeb] aria-pressed:text-rose-brand" />
               <a href="#listing-reviews" className="flex min-h-14 items-center justify-center gap-2 border-t border-[#eee7e3] px-2 py-3 hover:bg-[#f5eeeb] sm:border-t-0"><Star size={17} aria-hidden="true" />Reviews</a>
               <button type="button" onClick={share} className="flex min-h-14 items-center justify-center gap-2 border-t border-[#eee7e3] px-2 py-3 hover:bg-[#f5eeeb] sm:border-t-0"><Share2 size={17} aria-hidden="true" />Share</button>

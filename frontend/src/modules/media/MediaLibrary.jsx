@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ImagePlus,
@@ -132,9 +132,10 @@ export function ImageLightbox({ images, index = 0, close }) {
     </MediaPreview>
   );
 }
-export function MediaGallery({ type, id, variant, fallbackImage, title }) {
+export function MediaGallery({ type, id, variant, fallbackImage, title, ref }) {
   const state = useMedia(`/${type}/${id}/media`),
     [index, setIndex] = useState(null);
+  useImperativeHandle(ref, () => ({ open: () => setIndex(0) }), []);
   if (variant === "profile") {
     const images = state.data?.rows || [];
     const image = images[0];
@@ -158,7 +159,17 @@ export function MediaGallery({ type, id, variant, fallbackImage, title }) {
         )}
         {image && <button type="button" onClick={() => setIndex(0)} className="absolute right-4 bottom-14 inline-flex items-center gap-2 rounded-lg border border-white/80 bg-white/95 px-3.5 py-2.5 text-sm font-medium text-[#624852] shadow-sm hover:bg-white sm:right-5"><Images size={16} aria-hidden="true" />View all {images.length} {images.length === 1 ? "photo" : "photos"}</button>}
         {state.error && fallbackImage && <span role="status" className="absolute top-3 left-3 right-3 rounded-lg bg-white/95 px-3 py-2 text-sm text-[#765461]">Additional photos are unavailable right now.</span>}
-        {index !== null && images[index] && <ImageLightbox images={images} index={index} close={() => setIndex(null)} />}
+        {index !== null && (images[index] ? (
+          <ImageLightbox images={images} index={index} close={() => setIndex(null)} />
+        ) : (
+          <MediaPreview title={`Photos of ${title || "this listing"}`} close={() => setIndex(null)} fitImage={!state.loading && !!fallbackImage}>
+            {state.loading ? <p role="status">Loading photos…</p> : fallbackImage ? (
+              <div className="min-h-0 flex-1 overflow-hidden rounded-xl bg-[#f3f5ee]">
+                <img src={fallbackImage} alt={title || "Listing photo"} className="block h-full w-full object-contain" />
+              </div>
+            ) : <p role="status">{state.error ? "Photos are unavailable right now. Please try again later." : "No photos have been added yet."}</p>}
+          </MediaPreview>
+        ))}
       </section>
     );
   }

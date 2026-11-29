@@ -70,21 +70,6 @@ function MessagesHeader({ connected }) {
   );
 }
 
-function InboxFooter() {
-  return (
-    <div className="mx-5 mb-4 mt-2 hidden shrink-0 rounded-xl border border-[#e8dfcc] bg-linear-to-br from-[#faf7ee] to-[#f3efdf] p-3.5 xl:block">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-[#e3d7bd] bg-[#fffcf4] text-[#b49b6c]"><Sparkles size={14} strokeWidth={1.3} aria-hidden="true" /></span>
-        <div>
-          <p className="font-serif text-[17px] leading-tight text-[#777c60]">Find your people.</p>
-          <p className="mt-1 text-[10px] leading-relaxed text-[#aa9b7e]">A great team starts with a hello.</p>
-          <Link to="/services" className="mt-1.5 inline-flex min-h-7 items-center gap-1.5 text-[10px] font-medium text-[#a08755] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b99d6c]">Explore vendors<ArrowUpRight size={11} aria-hidden="true" /></Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function ConversationWelcome() {
   return (
     <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto bg-linear-to-br from-[#faf8f2] via-[#fcfbf7] to-[#f2eee2] p-5 sm:p-7">
@@ -134,7 +119,6 @@ export default function CustomerMessagesPage() {
         role="Customer"
         emptyState={<ConversationWelcome />}
         renderHeader={({ connected }) => <MessagesHeader connected={connected} />}
-        inboxFooter={<InboxFooter />}
       />
     </div>
   );
