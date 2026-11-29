@@ -95,7 +95,7 @@ export default function DetailPage() {
     vendor = location.pathname.startsWith("/vendors"),
     pack = location.pathname.startsWith("/packages"),
     packageRoute = useMarketplace(pack ? `/packages/${id}` : null);
-  const packageRating = useReviews(pack ? `/packages/${id}/rating-summary` : null);
+  const ratingSummary = useReviews(`/${vendor ? "vendors" : pack ? "packages" : "services"}/${id}/rating-summary`);
   const serviceId = pack ? packageRoute.data?.serviceId : id;
   const state = useMarketplace(
       serviceId
@@ -174,8 +174,8 @@ export default function DetailPage() {
       ));
   const attributes =
     !vendor && item.attributes ? JSON.parse(item.attributes) : {};
-  const reviewCount = (pack ? packageRating.data?.totalReviews : item.reviews) || 0;
-  const rating = Number((pack ? packageRating.data?.averageRating : item.rating) || 0).toFixed(1);
+  const reviewCount = Number(ratingSummary.data?.totalReviews ?? (pack ? 0 : item.reviews)) || 0;
+  const rating = Number(ratingSummary.data?.averageRating ?? (pack ? 0 : item.rating) ?? 0).toFixed(1);
   const galleryType = vendor ? "vendors" : pack ? "packages" : "services";
   const hostName = vendor ? item.name : item.vendor || "Your vendor";
   const guestRange = item.minGuests && item.maxGuests
@@ -183,7 +183,7 @@ export default function DetailPage() {
     : item.maxGuests ? `Up to ${item.maxGuests} guests`
       : item.minGuests ? `From ${item.minGuests} guests` : "Flexible guest count";
 
-  if (vendor) return <VendorProfile key={id} data={d} onMessage={message} busy={busy} />;
+  if (vendor) return <VendorProfile key={id} data={d} ratingSummary={ratingSummary} onMessage={message} busy={busy} />;
 
   return (
     <main id="main-content" className="customer-marketplace mx-auto w-full max-w-[1500px] px-4 pb-16 pt-6 text-base text-[#493b41] sm:px-8 lg:px-12 lg:pt-8">
@@ -287,7 +287,7 @@ export default function DetailPage() {
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-rose-brand">Before you book</p><h2 id="service-policies-title" className="font-serif text-[28px] tracking-[-0.6px]">The finer details</h2>
             <div className="mt-4 divide-y divide-[#eee7e3]">{[["Cancellation", d.policies.cancellation], ["Refund", d.policies.refund], ["Rescheduling", d.policies.rescheduling], ["Terms", d.policies.terms]].map(([label, value]) => <details key={label} className="group"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium text-[#67525c] [&::-webkit-details-marker]:hidden">{label}<ChevronDown size={16} className="text-[#a48690] transition-transform group-open:rotate-180" aria-hidden="true" /></summary><p className="pb-4 text-sm leading-6 text-[#88767f]">{value || "Confirm the terms with your vendor before submitting a booking."}</p></details>)}</div>
           </section>
-          <div id="listing-reviews" className={`${panel} mt-6 scroll-mt-40 p-5 sm:p-7`}><PublicReviews key={`${galleryType}:${id}`} type={galleryType} id={id} /></div>
+          <div id="listing-reviews" className={`${panel} mt-6 scroll-mt-40 p-5 sm:p-7`}><PublicReviews key={`${galleryType}:${id}`} type={galleryType} id={id} ratingSummary={ratingSummary} /></div>
         </div>
       </div>
 
@@ -423,7 +423,7 @@ function VendorEnquiry({ vendor, services, onMessage, busy, contextId, exploreHr
   );
 }
 
-function VendorProfile({ data, onMessage, busy }) {
+function VendorProfile({ data, ratingSummary, onMessage, busy }) {
   const { vendor, services = [], categories = [], locations = [] } = data;
   const [shareNotice, setShareNotice] = useState("");
   const [activeSection, setActiveSection] = useState("listing-overview");
@@ -444,8 +444,8 @@ function VendorProfile({ data, onMessage, busy }) {
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
   }, [vendor.id]);
-  const reviewCount = Number(vendor.reviews) || 0;
-  const rating = Number(vendor.rating || 0).toFixed(1);
+  const reviewCount = Number(ratingSummary.data?.totalReviews ?? vendor.reviews) || 0;
+  const rating = Number(ratingSummary.data?.averageRating ?? vendor.rating ?? 0).toFixed(1);
   const city = [vendor.city, vendor.state].filter(Boolean).join(", ");
   async function share() {
     try { await navigator.clipboard.writeText(window.location.href); setShareNotice("Link copied to clipboard."); }
@@ -498,7 +498,7 @@ function VendorProfile({ data, onMessage, busy }) {
             <div className="mb-5 flex items-end justify-between gap-3"><div><p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-rose-brand">Find your perfect fit</p><h2 id="vendor-services-title" className="font-serif text-[28px] leading-tight tracking-[-0.6px]">Services by {vendor.name}</h2></div></div>
             {services.length ? <div className="grid gap-4 sm:grid-cols-2">{services.map((service) => <DiscoveryCard key={service.id} item={service} />)}</div> : <div className={`${panel} p-6 text-sm leading-6 text-[#88767f]`}>No services published yet. Message the vendor to discuss your requirements.</div>}
           </section>
-          <div id="listing-reviews" className={`${panel} mt-8 scroll-mt-40 p-5 sm:p-7`}><PublicReviews type="vendors" id={vendor.id} /></div>
+          <div id="listing-reviews" className={`${panel} mt-8 scroll-mt-40 p-5 sm:p-7`}><PublicReviews type="vendors" id={vendor.id} ratingSummary={ratingSummary} /></div>
         </div>
       </div>
     </main>

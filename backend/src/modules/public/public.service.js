@@ -102,12 +102,13 @@ export async function featuredPackages(args = {}) {
   }));
 }
 export async function testimonials() {
-  return select(`SELECT TOP (8) r.ReviewId AS id, customer.FirstName AS customerName, loc.City AS location,
-    r.Rating AS rating, r.ReviewText AS review, CONVERT(varchar(10), b.BookingDate, 23) AS weddingDate
-    FROM dbo.Reviews r JOIN dbo.Booking b ON b.BookingId = r.BookingId AND b.CustomerId = r.CustomerId AND b.VendorId = r.VendorId
+  return select(`SELECT TOP (20) r.ReviewId AS id, customer.FirstName AS customerName, loc.City AS location,
+    r.Rating AS rating, r.ReviewText AS review, CONVERT(varchar(10), COALESCE(b.BookingDate, o.CreatedAt), 23) AS weddingDate
+    FROM dbo.Reviews r LEFT JOIN dbo.Booking b ON b.BookingId = r.BookingId AND b.CustomerId = r.CustomerId AND b.VendorId = r.VendorId
+    LEFT JOIN dbo.Orders o ON o.OrderId = r.OrderId AND o.CustomerId = r.CustomerId
     JOIN dbo.Users customer ON customer.UserId = r.CustomerId
     JOIN dbo.Vendors v ON v.VendorId = r.VendorId JOIN dbo.Users u ON u.UserId = v.UserId ${locationSql}
-    WHERE ${eligibleVendor} AND r.IsPublished = 1 AND r.IsVerified = 1 AND b.BookingStatus = 'Completed'
+    WHERE ${eligibleVendor} AND ${publicPredicate()}
     AND LEN(r.ReviewText) > 0 AND customer.IsActive = 1 AND customer.IsBlocked = 0
     ORDER BY r.CreatedAt DESC, r.ReviewId`);
 }
