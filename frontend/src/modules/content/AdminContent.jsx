@@ -50,7 +50,9 @@ import {
   privacyTypes,
   date,
 } from "./api";
-import { AboutView, ContactView, LegalView } from "./InfoPages";
+import { LegalView } from "../public/pages/TermsAndConditionsPage";
+import { AboutView } from "../public/pages/AboutPage";
+import { ContactView } from "../public/pages/ContactPage";
 
 const titles = {
   "about-us": "About Us",
