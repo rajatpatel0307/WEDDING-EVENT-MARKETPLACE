@@ -1,6 +1,7 @@
 import { mutate } from "../../services/apollo";
 import { useEffect, useState } from "react";
 import { startChatPolling } from "../../services/chat-sync";
+import { apiConfig } from "../../config/site.js";
 export function useReviews(path, version = 0) {
   const key = `${path}:${version}`;
   const [state, setState] = useState({});
@@ -19,13 +20,7 @@ export function useReviews(path, version = 0) {
   }, [path, key]);
   return state.key === key ? state : { loading: !!path };
 }
-export const reviewBase = new URL(
-  "/api",
-  new URL(
-    import.meta.env.VITE_GRAPHQL_URL || "http://localhost:5000/graphql",
-    window.location.origin,
-  ),
-).href;
+export const reviewBase = apiConfig.apiBase;
 export const imageUrl = (id) => `${reviewBase}/review-images/${id}`;
 export async function reviewRequest(path, options = {}, retry = true) {
   const r = await fetch(`${reviewBase}${path}`, {

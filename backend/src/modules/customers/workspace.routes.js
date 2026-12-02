@@ -5,6 +5,7 @@ import * as locations from "../addresses/locations.service.js";
 import { z } from "zod";
 import { Router, json } from "express";
 import { rateLimit } from "express-rate-limit";
+import { isAllowedOrigin } from "../../config/environment.js";
 import { authenticate } from "../auth/token.service.js";
 import { requireRole } from "../../middleware/auth.middleware.js";
 import * as w from "./workspace.service.js";
@@ -34,8 +35,7 @@ export function createCustomerRouter({
       requireRole(req.ctx, "CUSTOMER");
       if (
         !["GET", "HEAD"].includes(req.method) &&
-        (req.get("origin") !==
-          (process.env.FRONTEND_URL || "http://localhost:5173") ||
+        (!isAllowedOrigin(req.get("origin")) ||
           req.get("x-customer-request") !== "1")
       )
         return res

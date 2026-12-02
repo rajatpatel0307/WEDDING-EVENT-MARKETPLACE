@@ -34,7 +34,7 @@ const audit = (ctx, action, id, old, next, tx) =>
     tx,
   );
 export const mediaUrl = (id, variant = "gallery") =>
-  `${(process.env.PUBLIC_API_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, "")}/api/media/${id}/content?variant=${variant}`;
+  `${(process.env.PUBLIC_API_URL || `http://localhost:${process.env.PORT || 8000}`).replace(/\/$/, "")}/api/media/${id}/content?variant=${variant}`;
 export async function target(type, id, ctx, tx, write = false) {
   z.guid().parse(id);
   const user = actor(ctx),

@@ -1,5 +1,6 @@
 import { Router, json } from "express";
 import { rateLimit } from "express-rate-limit";
+import { isAllowedOrigin } from "../../config/environment.js";
 import { authenticate } from "../auth/token.service.js";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
 import * as media from "./media.service.js";
@@ -44,8 +45,7 @@ export function createMediaRouter({ authenticateRequest = authenticate } = {}) {
           }
           if (
             method !== "get" &&
-            (req.get("origin") !==
-              (process.env.FRONTEND_URL || "http://localhost:5173") ||
+            (!isAllowedOrigin(req.get("origin")) ||
               (req.get("x-media-request") !== "1" &&
                 req.get(`x-${role.toLowerCase()}-request`) !== "1"))
           )

@@ -1,4 +1,5 @@
 import { Server } from "socket.io";
+import { corsOptions, isAllowedOrigin } from "../../config/environment.js";
 import cookieParser from "cookie-parser";
 import { z } from "zod";
 import { authenticate } from "../auth/token.service.js";
@@ -13,11 +14,10 @@ import {
   emitUser,
 } from "./realtime-bus.js";
 export function attachCommunicationServer(httpServer) {
-  const origin = process.env.FRONTEND_URL || "http://localhost:5173";
   const io = new Server(httpServer, {
-    cors: { origin, credentials: true },
+    cors: corsOptions,
     maxHttpBufferSize: 20000,
-    allowRequest: (req, done) => done(null, req.headers.origin === origin),
+    allowRequest: (req, done) => done(null, isAllowedOrigin(req.headers.origin)),
   });
   setRealtimeServer(io);
   io.use(async (socket, next) => {

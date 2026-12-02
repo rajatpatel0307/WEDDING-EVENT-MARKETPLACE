@@ -1,3 +1,4 @@
+import { clientIpKey } from "../middleware/client-ip.middleware.js";
 import { z } from "zod";
 import { sequelize } from "../config/database.js";
 import { requireAuth } from "../middleware/auth.middleware.js";
@@ -27,7 +28,7 @@ export async function subscribeNewsletter(_, { email }, ctx) {
     .email()
     .parse(email)
     .toLowerCase();
-  await limit(`newsletter:${ctx.req.ip}`, 10, 3600);
+  await limit(`newsletter:${clientIpKey(ctx.req)}`, 10, 3600);
   await sequelize.query(
     `MERGE dbo.NewsletterSubscriptions WITH (HOLDLOCK) AS target
     USING (SELECT :email AS Email) AS source ON target.Email = source.Email

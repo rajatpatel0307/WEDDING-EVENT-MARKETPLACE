@@ -1,6 +1,7 @@
 import { QueryTypes } from "sequelize";
 import { GraphQLError } from "graphql";
 import { sequelize } from "../../config/database.js";
+import { normalizeMediaUrls } from "../../config/environment.js";
 import { limit } from "../auth/security.service.js";
 import { contactInput, listingInput } from "./public.validation.js";
 import { visibleVendor, registeredLocation } from "../addresses/location-policy.js";
@@ -13,8 +14,8 @@ const imageSql = (
 ) => `OUTER APPLY (SELECT TOP (1) MediaUrl FROM dbo.Media m
   WHERE m.EntityId = ${entity} AND m.MediaType = 'Image' AND LOWER(m.EntityType) = 'service' AND m.UploadStatus='Ready' AND m.DeletedAt IS NULL
   ORDER BY m.IsPrimary DESC, m.SortOrder, m.MediaId) img`;
-const select = (sql, replacements = {}) =>
-  sequelize.query(sql, { type: QueryTypes.SELECT, replacements });
+const select = async (sql, replacements = {}) =>
+  normalizeMediaUrls(await sequelize.query(sql, { type: QueryTypes.SELECT, replacements }));
 function filters(args) {
   const parsed = listingInput.parse(args);
   // Escape LIKE wildcards as literal user text, in addition to binding parameters.

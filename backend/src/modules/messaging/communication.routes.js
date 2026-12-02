@@ -1,5 +1,6 @@
 import { Router, json } from "express";
 import { rateLimit } from "express-rate-limit";
+import { isAllowedOrigin } from "../../config/environment.js";
 import { authenticate } from "../auth/token.service.js";
 import { requireAuth, requireRole, requireApprovedVendor } from "../../middleware/auth.middleware.js";
 import { limit } from "../auth/security.service.js";
@@ -28,8 +29,7 @@ export function createCommunicationRouter({
       if (req.role === "Vendor") requireApprovedVendor(req.ctx);
       if (
         !["GET", "HEAD"].includes(req.method) &&
-        (req.get("origin") !==
-          (process.env.FRONTEND_URL || "http://localhost:5173") ||
+        (!isAllowedOrigin(req.get("origin")) ||
           req.get("x-communication-request") !== "1")
       )
         s.fail("Request origin is not allowed.", 403);

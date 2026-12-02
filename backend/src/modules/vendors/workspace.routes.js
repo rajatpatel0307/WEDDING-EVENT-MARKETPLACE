@@ -11,6 +11,7 @@ import * as onboarding from "./onboarding.service.js";
 import * as vendorLocations from "../addresses/vendor-locations.service.js";
 import { Router, json } from "express";
 import { rateLimit } from "express-rate-limit";
+import { isAllowedOrigin } from "../../config/environment.js";
 import { authenticate } from "../auth/token.service.js";
 import {
   requireApprovedVendor,
@@ -48,7 +49,7 @@ export function createVendorRouter({
         : requireApprovedVendor(req.vendorContext);
       if (
         !["GET", "HEAD"].includes(req.method) &&
-        (req.get("origin") !== process.env.FRONTEND_URL ||
+        (!isAllowedOrigin(req.get("origin")) ||
           req.get("x-vendor-request") !== "1")
       )
         return res.status(403).json({

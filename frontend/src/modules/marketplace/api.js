@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-const base =
-  import.meta.env.VITE_MARKETPLACE_API_URL ||
-  new URL(
-    "/api/marketplace",
-    new URL(
-      import.meta.env.VITE_GRAPHQL_URL || "http://localhost:5000/graphql",
-      window.location.origin,
-    ),
-  ).href;
+import { apiConfig } from "../../config/site.js";
+const base = apiConfig.marketplaceBase;
 export async function marketplaceRequest(path, signal) {
   const r = await fetch(`${base}${path}`, { signal });
   const b = await r.json();

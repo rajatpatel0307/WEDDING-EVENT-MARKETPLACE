@@ -5,6 +5,8 @@ import { startEmailJobs } from "./modules/notifications/email.jobs.js";
 import { validateEnvironment } from "./config/environment.js";
 import { sequelize } from "./config/database.js";
 import { createApp } from "./app.js";
+import { listenOptions } from "./config/environment.js";
+let runtime;
 try {
   validateEnvironment();
   try {
@@ -73,10 +75,15 @@ try {
     throw new Error("Media migration missing. Run npm run db:migrate.");
   const [contentMigration]=await sequelize.query("SELECT Name FROM dbo.AuthMigrations WHERE Name='026-content-support'");
   if(!contentMigration.length)throw new Error('Content/support migration missing. Run npm run db:migrate.');
-  const { httpServer, apollo, io } = await createApp();
-  httpServer.listen(Number(process.env.PORT || 5000), () =>
-    console.log("Wedding marketplace API started."),
-  );
+  const { httpServer, apollo, io } = runtime = await createApp();
+  await new Promise((resolve, reject) => {
+    httpServer.once("error", reject);
+    httpServer.listen(listenOptions(), () => {
+      httpServer.removeListener("error", reject);
+      resolve();
+    });
+  });
+  console.log("Wedding marketplace API started.");
   const stopJobs =
     process.env.BOOKING_JOBS_ENABLED === "false"
       ? async () => {}
@@ -100,5 +107,10 @@ try {
   process.once("SIGINT", stop);
 } catch (error) {
   console.error("Startup failed:", error.message);
+  if (runtime) {
+    await new Promise(resolve => runtime.io.close(resolve));
+    await runtime.apollo.stop();
+  }
+  await sequelize.close();
   process.exitCode = 1;
 }

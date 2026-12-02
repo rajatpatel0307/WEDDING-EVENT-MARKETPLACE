@@ -4,6 +4,7 @@ import {
   HeartHandshake, Layers3, Search, Sparkles, Users,
 } from "lucide-react";
 import { mediaContent } from "../../media/api";
+import { imageFallback } from "../../../services/public.js";
 import { State } from "../../content/ContentState";
 import { ContentMeta } from "../../content/ContentMeta";
 import { useContent } from "../../content/api";
@@ -68,6 +69,7 @@ export function AboutView({ page }) {
             <figure className="relative overflow-hidden rounded-t-[220px] rounded-b-xl bg-[#e9e2d7] shadow-[0_18px_50px_-25px_#74513c66]">
               <img
                 src={c.heroMediaId ? mediaContent(c.heroMediaId) : "/images/wedding-garden-1024.webp"}
+                onError={event => imageFallback(event, "/images/wedding-garden-1024.webp")}
                 {...(!c.heroMediaId ? { srcSet: "/images/wedding-garden-640.webp 640w, /images/wedding-garden-1024.webp 1024w", sizes: "(min-width: 1024px) 45vw, (min-width: 640px) 530px, 90vw" } : {})}
                 alt={c.imageAlt || "An elegant garden wedding with ivory flowers and warm golden light"}
                 width="1024"
@@ -123,7 +125,7 @@ export function AboutView({ page }) {
                 const override = c.categoryOverrides.find((o) => o.categoryId === category.id);
                 return (
                   <Link key={category.id} to={`/services?category=${category.id}`} className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#e7dfd5] bg-[#fffdf9] transition-colors hover:border-[#b48a8c] hover:bg-white">
-                    {override?.mediaId && <img className="h-44 w-full object-cover" src={mediaContent(override.mediaId, "card")} alt={category.name} loading="lazy" width="640" height="360" />}
+                    {override?.mediaId && <img className="h-44 w-full object-cover" src={mediaContent(override.mediaId, "card")} onError={imageFallback} alt={category.name} loading="lazy" width="640" height="360" />}
                     <div className="flex flex-1 flex-col p-6">
                       <div className="mb-5 flex items-center justify-between"><Sparkles size={21} strokeWidth={1.3} className="text-[#a08164]" aria-hidden="true" /><span className="text-[10px] tracking-wider text-[#afa190]">{String(i + 1).padStart(2, "0")}</span></div>
                       <h3 className="mb-2 font-serif text-[23px] font-normal tracking-[-0.4px] text-[#634b4e]">{category.name}</h3>

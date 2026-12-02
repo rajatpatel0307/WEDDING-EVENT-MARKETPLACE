@@ -1,3 +1,4 @@
+import { clientIpKey } from "../../middleware/client-ip.middleware.js";
 import { uploadAsset, downloadAsset } from "../media/cloudinary.service.js";
 import { readFile, unlink } from "node:fs/promises";
 import path from "node:path";
@@ -7,7 +8,7 @@ import { email } from "../auth/auth.validation.js";
 const root = () =>
   path.resolve(process.env.DOCUMENT_STORAGE_PATH || "private-documents");
 export async function uploadDocument(input, ctx) {
-  await limit(`upload:${ctx.req.ip}`, 12, 3600);
+  await limit(`upload:${clientIpKey(ctx.req)}`, 12, 3600);
   const owner = email.parse(input.email);
   const { key } = await uploadAsset(input.base64);
   return {

@@ -1,11 +1,7 @@
 import axios from "axios";
 import { mutate } from "../../services/apollo";
-const graphql =
-  import.meta.env.VITE_GRAPHQL_URL || "http://localhost:5000/graphql";
-const graphqlOrigin = new URL(graphql, window.location.origin).origin;
-export const communicationBase =
-  import.meta.env.VITE_COMMUNICATION_API_URL ||
-  `${graphqlOrigin}/api/communication`;
+import { apiConfig } from "../../config/site.js";
+export const communicationBase = apiConfig.communicationBase;
 export const communicationOrigin = new URL(
   communicationBase,
   window.location.origin,

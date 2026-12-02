@@ -1,9 +1,6 @@
 import { mutate } from "../../services/apollo";
-const graphql =
-  import.meta.env.VITE_GRAPHQL_URL || "http://localhost:5000/graphql";
-const base =
-  import.meta.env.VITE_ADMIN_API_URL ||
-  new URL("/api/admin", new URL(graphql, window.location.origin)).href;
+import { apiConfig } from "../../config/site.js";
+const base = apiConfig.adminBase;
 export async function adminRequest(path, options = {}, retry = true) {
   const response = await fetch(`${base}${path}`, {
     credentials: "include",

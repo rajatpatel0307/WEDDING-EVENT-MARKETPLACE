@@ -1,3 +1,4 @@
+import { clientIpKey } from "../../middleware/client-ip.middleware.js";
 import { sign, verify } from "../../config/jwt.js";
 import { email } from "../auth/auth.validation.js";
 import { fail, limit } from "../auth/security.service.js";
@@ -6,7 +7,7 @@ import { publicUser } from "../auth/auth.service.js";
 import { uploadAsset } from "./cloudinary.service.js";
 
 export async function uploadProfilePhoto(input, ctx) {
-  await limit(`photo-upload:${ctx.req.ip}`, 12, 3600);
+  await limit(`photo-upload:${clientIpKey(ctx.req)}`, 12, 3600);
   const owner = ctx.auth ? requireAuth(ctx).email : email.parse(input.email);
   const { url } = await uploadAsset(input.base64, true);
   return {

@@ -26,9 +26,9 @@
   "src/components/common/CollectionState.jsx": "497ecbd50baf910bb3bc23c7eb5b286983e7c619c98d9f4fd867ee18da1f826d",
   "src/components/common/IconButton.jsx": "d6b47fe0085b18679664580f82f27c8bc42263438ce7ca2083301c10ce8dbb6a",
   "src/components/common/Logo.jsx": "c37a75e54214e03a1be5ff9872d2302b0955d95384df76b595b2d34bb67bc232",
-  "src/components/common/MarketplaceCard.jsx": "940952f5b4cf9068dbe4300a5a118f7dffc50a24e5ce5a93dc854c7afda9297c",
+  "src/components/common/MarketplaceCard.jsx": "7112125d6d743d85236210d973fe3f9b5535d5a2299499f9c165fd9ba1441264",
   "src/components/common/Newsletter.jsx": "ed2703a369e74c83a07c9f919aadbbecd5ffabe57a676a2cc1e94c3b6272e402",
-  "src/components/common/PackageCard.jsx": "4fc12e0e5aa90f6e0f9976ebb09e8b0c023873802553c20693f82631bc54c8f8",
+  "src/components/common/PackageCard.jsx": "89aa511c9088f9d81474c5682221ca8675b420db4df393cd48a7e71c34683a04",
   "src/components/common/PageMeta.jsx": "62ba9a811b3973e213edcf62ab1101c73cba982691d8feeacf177a7d9ee82b32",
   "src/components/common/PhotoUpload.jsx": "ed8f9def8205150f42b3f595093e316f901fafb96a450b690c2a5c810da8803e",
   "src/components/common/SectionHeader.jsx": "6486869674811ab0e63ff5b27577e7efabb45f639e0a782f53860bd1c22065d5",
@@ -38,7 +38,7 @@
   "src/components/home/HomeCollections.jsx": "2790d7d6389e1173eca2f8a9a2b7177bc4d5378f4fe3e2145d5ef54b032a3060",
   "src/components/home/HomeCTA.jsx": "506cb3ee4e2b469b962f953a98d434640b174751724f18854c7a93162212bc56",
   "src/components/home/HowItWorks.jsx": "03c273d7b55cb0e09cdc65cbb149fd0b25ed96d1dc80ca76f4d4cedd0d9880de",
-  "src/components/home/ServiceCategories.jsx": "dbca166f79be03cfc988f15d25fb5c9b34b570bbdff3f4b2eb751c6a1806313b",
+  "src/components/home/ServiceCategories.jsx": "f19fbbf6284856aed80d1557abf0d1bfe14ee17b3176153fb79ca38c95cdb2b5",
   "src/components/home/Testimonials.jsx": "5759b0b8d2a166d7a5658543c4c70f4c08330b9a62283ca06b4cec515152e005",
   "src/components/home/WhyChooseUs.jsx": "03a347aa34316c43e5e5cb98799d8ec9f120e0bb041dbc35469a382622b87c4c",
   "src/components/layout/DesktopNavbar.jsx": "724f5ecdb8775da563b80508413adffe8c4f07d6c49e056b8e601079aad03711",
@@ -56,6 +56,6 @@
   "src/components/layout/Sidebar.jsx": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/context/AuthContext.jsx": "1f003e2be2a8bfc75420d2d8890fd05c00958a731d6a0a30dca71eaaa083d071",
   "src/modules/public/pages/HomePage.jsx": "e2a1db67db8df8d82fb01e24c74d81b5a4df499be4561de32e8cf3000f03e7a1",
-  "src/services/public.js": "b9f8cdfb1827e2756240fc88b85c6fcd070a25a7252bddead5a1de0b3764d584",
+  "src/services/public.js": "969a275996106232647f2deddda0d0ec8dd9d94e9057f7f6344913c60e4f8ba8",
   "src/tailwind.css": "40d06b74e4f476ff42b2542c7aee0b0a35b75aab3055f232c4e24239d344c8cc"
 }

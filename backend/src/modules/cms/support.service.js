@@ -1,3 +1,4 @@
+import { clientIpKey } from "../../middleware/client-ip.middleware.js";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import * as db from "../admin/admin.repository.js";
@@ -49,7 +50,7 @@ export async function submit(input, ctx) {
       message: "Your inquiry has been saved.",
     };
   }
-  await limit(`contact:${ctx.req.ip}`, 5, 3600);
+  await limit(`contact:${clientIpKey(ctx.req)}`, 5, 3600);
   return db.transaction(async (tx) => {
     await db.select(
       "DECLARE @r int; EXEC @r=sp_getapplock @Resource=:resource,@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51000,'Inquiry is busy.',1;",

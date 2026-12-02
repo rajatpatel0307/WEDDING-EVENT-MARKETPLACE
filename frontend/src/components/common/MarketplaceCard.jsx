@@ -7,7 +7,7 @@ import {
   ArrowUpRight,
   Image,
 } from "lucide-react";
-import { safeImage, money } from "../../services/public";
+import { safeImage, money, imageFallback } from "../../services/public";
 export default function MarketplaceCard({ item, kind = "vendors" }) {
   const image = safeImage(item.image);
   const priceUnit =
@@ -32,9 +32,7 @@ export default function MarketplaceCard({ item, kind = "vendors" }) {
             decoding="async"
             width="600"
             height="400"
-            onError={(e) => {
-              e.currentTarget.hidden = true;
-            }}
+            onError={imageFallback}
           />
         ) : (
           <span className="mp-no-image flex flex-col gap-[8px] items-center justify-center h-full text-[10px] text-[#a68d83]">

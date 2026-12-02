@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Check, Gift } from "lucide-react";
-import { money, safeImage } from "../../services/public";
+import { money, safeImage, imageFallback } from "../../services/public";
 export default function PackageCard({ item }) {
   const image = safeImage(item.image);
   return (
@@ -12,6 +12,7 @@ export default function PackageCard({ item }) {
           width="600"
           height="300"
           loading="lazy"
+          onError={imageFallback}
         />
       ) : (
         <div className="mp-package-icon h-[100px] bg-[#f1e6dd] grid place-items-center text-[#a47665]">

@@ -1,6 +1,7 @@
 import { Router, json } from "express";
 import { createHash } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
+import { isAllowedOrigin } from "../../config/environment.js";
 import { authenticate } from "../auth/token.service.js";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware.js";
 import * as cms from "./cms.service.js";
@@ -56,8 +57,7 @@ export function createCMSRouter({ authenticateRequest = authenticate } = {}) {
           else if (role === "User") requireAuth(req.cmsContext);
           if (
             method !== "get" &&
-            (req.get("origin") !==
-              (process.env.FRONTEND_URL || "http://localhost:5173") ||
+            (!isAllowedOrigin(req.get("origin")) ||
               ![
                 "x-cms-request",
                 "x-admin-request",

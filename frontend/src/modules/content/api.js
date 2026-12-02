@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
 import { mutate } from "../../services/apollo";
-export const contentBase = new URL(
-  "/api",
-  new URL(
-    import.meta.env.VITE_GRAPHQL_URL || "http://localhost:5000/graphql",
-    window.location.origin,
-  ),
-).href;
+import { apiConfig } from "../../config/site.js";
+export const contentBase = apiConfig.apiBase;
 export async function contentRequest(path, options = {}, retry = true) {
   const response = await fetch(contentBase + path, {
     credentials: "include",

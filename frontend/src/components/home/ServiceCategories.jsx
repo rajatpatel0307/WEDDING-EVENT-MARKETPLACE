@@ -5,6 +5,7 @@ import { servicePath } from "../layout/services";
 import SectionHeader from "../common/SectionHeader";
 import CollectionState from "../common/CollectionState";
 import { categoryImages } from "./categoryImages";
+import { safeImage, imageFallback } from "../../services/public.js";
 
 export default function ServiceCategories({
   items,
@@ -19,7 +20,7 @@ export default function ServiceCategories({
 
   const renderCard = (item, index) => {
     const image =
-      item.image ||
+      safeImage(item.image) ||
       categoryImages[item.name] ||
       categoryImages["Venue & Location"];
 
@@ -35,6 +36,7 @@ export default function ServiceCategories({
           alt={item.name}
           loading="lazy"
           decoding="async"
+          onError={event => imageFallback(event, categoryImages[item.name] || categoryImages["Venue & Location"])}
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
         />
 

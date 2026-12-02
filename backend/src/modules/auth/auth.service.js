@@ -1,3 +1,4 @@
+import { clientIpKey } from "../../middleware/client-ip.middleware.js";
 import { signupAcceptances } from '../cms/cms.service.js';
 import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -69,7 +70,7 @@ export async function register(input, role, ctx) {
       "Public registration supports customers and vendors only.",
       "FORBIDDEN",
     );
-  await limit(`signup:${ctx.req.ip}`, 5, 3600);
+  await limit(`signup:${clientIpKey(ctx.req)}`, 5, 3600);
   const data = account.parse(input);
   const vendor = role === "VENDOR";
   const passwordHash = await hashPassword(data.password);
@@ -140,7 +141,7 @@ export async function login(input, ctx) {
       .refine((v) => Buffer.byteLength(v, "utf8") <= 72),
   }).parse(input);
   const identifier = String(input.identifier).trim().toLowerCase();
-  await limit(`login-ip:${ctx.req.ip}`, 30);
+  await limit(`login-ip:${clientIpKey(ctx.req)}`, 30);
   await limit(`login:${identifier}`, 10);
   return sequelize.transaction(async (transaction) => {
     const user = await User.findOne({
@@ -193,7 +194,7 @@ export async function logout(ctx) {
   return response("Signed out.");
 }
 export async function verifyEmailOtp(input, ctx) {
-  await limit(`otp-ip:${ctx.req.ip}`, 30);
+  await limit(`otp-ip:${clientIpKey(ctx.req)}`, 30);
   const user = await User.findOne({
     where: { email: email.parse(input.email) },
   });
@@ -215,7 +216,7 @@ export async function verifyEmailOtp(input, ctx) {
   return response("Email verified successfully.", verifiedUser);
 }
 export async function resendEmailOtp(input, ctx) {
-  await limit(`resend-ip:${ctx.req.ip}`, 10, 3600);
+  await limit(`resend-ip:${clientIpKey(ctx.req)}`, 10, 3600);
   const address = email.parse(input.email);
   await limit(`resend-email:${address}`, 5, 3600);
   const user = await User.findOne({ where: { email: address } });
@@ -234,7 +235,7 @@ function normalizeIdentifier(value) {
   return trimmed.includes("@") ? email.parse(trimmed) : phone.parse(trimmed);
 }
 export async function forgotPassword(input, ctx) {
-  await limit(`forgot-ip:${ctx.req.ip}`, 10, 3600);
+  await limit(`forgot-ip:${clientIpKey(ctx.req)}`, 10, 3600);
   const identifier = normalizeIdentifier(input.identifier);
   await limit(`forgot:${identifier}`, 5, 3600);
   const user = await User.findOne({
@@ -260,7 +261,7 @@ export async function forgotPassword(input, ctx) {
   return response(generic);
 }
 export async function verifyResetOtp(input, ctx) {
-  await limit(`reset-verify-ip:${ctx.req.ip}`, 20);
+  await limit(`reset-verify-ip:${clientIpKey(ctx.req)}`, 20);
   const identifier = normalizeIdentifier(input.identifier);
   const user = await User.findOne({
     where: { [Op.or]: [{ email: identifier }, { phone: identifier }] },
@@ -282,7 +283,7 @@ export async function verifyResetOtp(input, ctx) {
   return response("Code verified.", null, { resetToken: token });
 }
 export async function resetPassword(input, ctx) {
-  await limit(`reset-ip:${ctx.req.ip}`, 10);
+  await limit(`reset-ip:${clientIpKey(ctx.req)}`, 10);
   password.parse(input.password);
   if (input.password !== input.confirmPassword) fail("Passwords do not match.");
   const hash = await hashPassword(input.password);

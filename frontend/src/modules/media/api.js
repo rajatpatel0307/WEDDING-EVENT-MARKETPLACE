@@ -1,12 +1,8 @@
 import { useEffect, useState } from "react";
 import { mutate } from "../../services/apollo";
-export const mediaBase = new URL(
-  "/api",
-  new URL(
-    import.meta.env.VITE_GRAPHQL_URL || "http://localhost:5000/graphql",
-    window.location.origin,
-  ),
-).href;
+import { safeImage } from "../../services/public.js";
+import { apiConfig } from "../../config/site.js";
+export const mediaBase = apiConfig.apiBase;
 export const mediaContent = (id, variant = "gallery") =>
   `${mediaBase}/media/${id}/content?variant=${variant}`;
 export async function mediaRequest(path, options = {}, retry = true) {
@@ -90,9 +86,10 @@ function sendMedia(body, onProgress, signal) {
   });
 }
 export function optimizedMediaUrl(url, variant = "card") {
-  if (!url) return url;
+  const image = safeImage(url);
+  if (!image) return null;
   try {
-    const u = new URL(url, window.location.origin);
+    const u = new URL(image, window.location.origin);
     if (
       /\/api\/media\/[a-f\d-]{36}\/content$/i.test(u.pathname) &&
       ["thumb", "card", "gallery"].includes(variant)
@@ -103,7 +100,7 @@ export function optimizedMediaUrl(url, variant = "card") {
   } catch {
     /* Keep existing safe image URLs. */
   }
-  return url;
+  return image;
 }
 
 export async function uploadMedia(body, onProgress, signal) {

@@ -2,6 +2,7 @@ import { notifyAdmins } from "../notifications/admin-events.js";
 import { publishInsertedNotifications } from '../notifications/notification-broadcast.js';
 import { QueryTypes } from "sequelize";
 import { sequelize } from "../../config/database.js";
+import { normalizeMediaUrls } from "../../config/environment.js";
 import { getResource } from "./admin.resources.js";
 import { dateBounds } from "./admin.validation.js";
 const sqlValues = (values) =>
@@ -23,7 +24,7 @@ export const select = async (sql, replacements = {}, transaction) => {
     transaction,
   });
   if(notifying)publishInsertedNotifications(rows,transaction);
-  return rows;
+  return normalizeMediaUrls(rows);
 };
 export const transaction = (fn) => sequelize.transaction(fn);
 export async function list(name, query) {

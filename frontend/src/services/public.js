@@ -1,4 +1,5 @@
 import { gql } from "@apollo/client";
+import { apiConfig } from "../config/site.js";
 export const COMPANY = gql`
   query PublicCompany {
     publicCompany {
@@ -103,20 +104,42 @@ export const CONTACT = gql`
     }
   }
 `;
-export function safeImage(value) {
-  if (!value) return null;
-  if (/^\/(?!\/)/.test(value)) return value;
+export function safeImage(value, options = {}) {
+  if (typeof value !== "string" || !value.trim() || value.includes("\\") || value.startsWith("//")) return null;
+  const production = options.production ?? (import.meta.env?.PROD || globalThis.location?.protocol === "https:");
+  const apiBase = options.apiBase || apiConfig.apiBase;
   try {
-    const url = new URL(value);
-    const localMedia =
-      url.protocol === "http:" &&
-      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
-      /^\/api\/media\/[a-f\d-]{36}\/content$/i.test(url.pathname) &&
-      !url.username && !url.password;
-    return url.protocol === "https:" || localMedia ? url.href : null;
+    const relative = /^\/(?!\/)/.test(value);
+    if (!relative && !/^https?:\/\//i.test(value)) return null;
+    const url = new URL(value, apiBase);
+    if (url.username || url.password || !["http:", "https:"].includes(url.protocol)) return null;
+    if (/^\/api\/(?:media\/[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}\/content|review-images\/[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})\/?$/i.test(url.pathname)) {
+      const managed = new URL(url.pathname + url.search, apiBase);
+      return production && managed.protocol !== "https:" ? null : managed.href;
+    }
+    if (relative) return value;
+    if (url.hostname === "res.cloudinary.com") url.protocol = "https:";
+    return url.protocol === "https:" ? url.href : null;
   } catch {
     return null;
   }
+}
+
+const failedImages = new WeakMap();
+export function imageFallback(event, fallback) {
+  const image = event.currentTarget;
+  const failed = failedImages.get(image) || new Set();
+  failed.add(image.getAttribute("src"));
+  failedImages.set(image, failed);
+  const logo = "/images/marrynest-logo-transparent.png";
+  const next = [safeImage(fallback), logo].find(source => source && !failed.has(source));
+  if (next) {
+    // Otherwise the browser can keep selecting a broken responsive candidate.
+    image.removeAttribute("srcset");
+    image.removeAttribute("sizes");
+    image.setAttribute("src", next);
+    if (next === logo) image.alt = "MarryNest — image unavailable";
+  } else image.hidden = true;
 }
 export const money = (value) =>
   value === null || value === undefined

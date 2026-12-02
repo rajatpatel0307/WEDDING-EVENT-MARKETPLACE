@@ -1,5 +1,6 @@
 import { Router, json } from "express";
 import { rateLimit } from "express-rate-limit";
+import { isAllowedOrigin } from "../../config/environment.js";
 import { authenticate } from "../auth/token.service.js";
 import {
   requireAuth,
@@ -42,8 +43,7 @@ export function createReviewRouter({
           }
           if (
             method !== "get" &&
-            (req.get("origin") !==
-              (process.env.FRONTEND_URL || "http://localhost:5173") ||
+            (!isAllowedOrigin(req.get("origin")) ||
               !["1"].includes(
                 req.get("x-review-request") ||
                   req.get(`x-${role.toLowerCase()}-request`),

@@ -15,6 +15,7 @@ import * as serviceManagement from "./services-management.service.js";
 import * as serviceApproval from "./service-approval.service.js";
 import { Router, json } from "express";
 import { rateLimit } from "express-rate-limit";
+import { isAllowedOrigin } from "../../config/environment.js";
 import { authenticate } from "../auth/token.service.js";
 import { requireRole } from "../../middleware/auth.middleware.js";
 import * as controller from "./admin.controller.js";
@@ -37,7 +38,7 @@ export function createAdminRouter({ authenticateRequest = authenticate } = {}) {
     try {
       if (
         !["GET", "HEAD"].includes(req.method) &&
-        (req.get("origin") !== process.env.FRONTEND_URL ||
+        (!isAllowedOrigin(req.get("origin")) ||
           req.get("x-admin-request") !== "1")
       )
         return res.status(403).json({

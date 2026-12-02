@@ -7,6 +7,7 @@ import { createAdminRouter } from "../src/modules/admin/admin.routes.js";
 import { recordInput, listQuery } from "../src/modules/admin/admin.validation.js";
 import { list } from "../src/modules/admin/admin.repository.js";
 import { popularServices } from "../src/modules/public/public.service.js";
+import { publicMediaUrl, normalizeMediaUrls } from "../src/config/environment.js";
 
 const ctx = { req: { ip: "127.0.0.1" }, auth: { user: {
   id: "734b9588-c47c-40eb-8c17-1797d65a2800", active: true, emailVerified: true,
@@ -70,6 +71,36 @@ test("marketplace category cards receive the saved category image", async (t) =>
   const rows = await popularServices();
   assert.match(query.mock.calls[0].arguments[0], /c\.ImageUrl AS image/);
   assert.equal(rows[0].image, "https://res.cloudinary.com/test/category.png");
+});
+
+test("legacy image URLs use the configured API without updating stored records", () => {
+  const env = { NODE_ENV: "production", PUBLIC_API_URL: "https://eventapi.myedupulse.com" };
+  const path = "/api/media/77ebc820-06d0-4255-bd51-5d249444b614/content?variant=gallery";
+  for (const source of [`http://localhost:5000${path}`, `https://wrong.example${path}`, path])
+    assert.equal(publicMediaUrl(source, env), env.PUBLIC_API_URL + path);
+  assert.equal(publicMediaUrl("http://res.cloudinary.com/test/image/upload/photo.jpg", env), "https://res.cloudinary.com/test/image/upload/photo.jpg");
+  for (const source of ["ordinary text", "C:\\private\\document.pdf", "https://example.com/photo.jpg", "http://localhost:5000/private/document.pdf"])
+    assert.equal(publicMediaUrl(source, env), source);
+  const timestamp = new Date();
+  const untouched = [{ value: "ordinary text", timestamp }];
+  assert.equal(normalizeMediaUrls(untouched), untouched);
+});
+
+test("GraphQL and REST query readers repair legacy image origins without database writes", async (t) => {
+  const previous = process.env.PUBLIC_API_URL;
+  process.env.PUBLIC_API_URL = "https://eventapi.myedupulse.com";
+  t.after(() => { if (previous === undefined) delete process.env.PUBLIC_API_URL; else process.env.PUBLIC_API_URL = previous; });
+  const source = "http://localhost:5000/api/media/77ebc820-06d0-4255-bd51-5d249444b614/content?variant=card";
+  const stored = [{ id: 1, image: source }];
+  const query = t.mock.method(sequelize, "query", async () => stored);
+  const graphqlRows = await popularServices();
+  const { select } = await import("../src/modules/admin/admin.repository.js");
+  const restRows = await select("SELECT MediaUrl AS image FROM dbo.Media");
+  assert.equal(graphqlRows[0].image, source.replace("http://localhost:5000", process.env.PUBLIC_API_URL));
+  assert.equal(restRows[0].image, graphqlRows[0].image);
+  assert.equal(stored[0].image, source);
+  assert.equal(query.mock.callCount(), 2);
+  assert.ok(query.mock.calls.every(call => call.arguments[0].startsWith("SELECT")));
 });
 
 test("category statistics count all categories independently of table filters and pagination", async (t) => {

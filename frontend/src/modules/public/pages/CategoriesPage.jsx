@@ -10,7 +10,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { CATEGORIES } from "../../../services/public";
+import { CATEGORIES, safeImage, imageFallback } from "../../../services/public";
 import PageMeta from "../../../components/common/PageMeta";
 import CollectionState from "../../../components/common/CollectionState";
 import { categoryImages } from "../../../components/home/categoryImages";
@@ -162,7 +162,8 @@ export default function CategoriesPage() {
               >
                 <div className="relative aspect-[1.35] overflow-hidden rounded-[13px] bg-[#eee5dd]">
                   <img
-                    src={category.image || categoryImages[category.name] || categoryImages["Venue & Location"]}
+                    src={safeImage(category.image) || categoryImages[category.name] || categoryImages["Venue & Location"]}
+                    onError={event => imageFallback(event, categoryImages[category.name] || categoryImages["Venue & Location"])}
                     alt=""
                     loading="lazy"
                     decoding="async"
