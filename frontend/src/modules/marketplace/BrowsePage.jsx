@@ -30,8 +30,8 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { useMarketplace, money } from "./api";
 
-// Compact only the browse grid; list view and cards on other pages keep their layout.
-const mobileGridStyles = [
+// Shared by browse and wishlist grids; apply these to the grid to preserve list view.
+export const mobileGridStyles = [
   "max-md:[&:not(.cm-list)_.cm-skeleton]:h-[280px]!",
   "max-md:[&:not(.cm-list)_.cm-photo]:h-auto! max-md:[&:not(.cm-list)_.cm-photo]:min-h-0! max-md:[&:not(.cm-list)_.cm-photo]:aspect-[1.5]!",
   "max-md:[&:not(.cm-list)_.cm-card-body]:min-w-0 max-md:[&:not(.cm-list)_.cm-card-body]:p-2! max-md:[&:not(.cm-list)_.cm-card_h3]:my-1! max-md:[&:not(.cm-list)_.cm-card_h3]:text-sm! max-md:[&:not(.cm-list)_.cm-card_h3]:leading-snug!",

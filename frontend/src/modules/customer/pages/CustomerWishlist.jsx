@@ -6,12 +6,12 @@ import {
 } from "lucide-react";
 import { useWishlist } from "../services/wishlist";
 import { ErrorView } from "../components/WorkspaceUI";
-import { DiscoveryCard } from "../../marketplace/BrowsePage";
+import { DiscoveryCard, mobileGridStyles } from "../../marketplace/BrowsePage";
 
-const control = "min-h-12 w-full min-w-0 rounded-xl border border-[#e3e7e1]! bg-[#fafbf9]! px-4 py-3 text-sm text-[#344c3e]! transition placeholder:text-[#879187] hover:border-[#aab8a8]! focus:border-[#54775f]! focus:outline-none focus:ring-4 focus:ring-[#54775f]/10 motion-reduce:transition-none";
-const field = "grid min-w-0 gap-2 text-xs font-medium text-[#647062]";
+const control = "min-h-12 w-full min-w-0 rounded-xl border border-[#e3e7e1]! bg-[#fafbf9]! px-3 py-3 text-xs text-[#344c3e]! transition placeholder:text-[#879187] hover:border-[#aab8a8]! focus:border-[#54775f]! focus:outline-none focus:ring-4 focus:ring-[#54775f]/10 motion-reduce:transition-none sm:px-4 sm:text-sm";
+const field = "grid min-w-0 gap-2 text-[13px] font-medium leading-snug text-[#647062]";
 const primaryButton = "group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl border border-[#294b3b]! bg-[#294b3b]! px-5 py-3 text-sm font-medium text-white! shadow-[0_4px_12px_#294b3b12] transition hover:border-[#1e382c]! hover:bg-[#1e382c]! hover:shadow-md motion-reduce:transition-none";
-const cardGrid = "grid min-w-0 grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+const cardGrid = `${mobileGridStyles} grid min-w-0 grid-cols-2 items-stretch gap-3 md:gap-5 lg:grid-cols-3 xl:grid-cols-4`;
 const listCardGrid = "grid min-w-0 grid-cols-1 items-start gap-4 sm:[&>.cm-card]:grid! sm:[&>.cm-card]:grid-cols-[208px_minmax(0,1fr)] sm:[&_.cm-photo]:h-full! sm:[&_.cm-photo]:min-h-[200px] sm:[&_.cm-photo]:aspect-auto";
 
 const types = [
@@ -26,10 +26,10 @@ function WishlistSelect({ label, value, onChange, children, className = "" }) {
     <label className={`${field} ${className}`}>
       <span>{label}</span>
       <span className="relative block min-w-0">
-        <select className={`${control} appearance-none pr-10`} value={value} onChange={(event) => onChange(event.target.value)}>
+        <select className={`${control} appearance-none pr-8 sm:pr-10`} value={value} onChange={(event) => onChange(event.target.value)}>
           {children}
         </select>
-        <ChevronDown size={16} className="pointer-events-none absolute top-4 right-4 text-[#75856e]" aria-hidden="true" />
+        <ChevronDown size={16} className="pointer-events-none absolute top-4 right-3 text-[#75856e] sm:right-4" aria-hidden="true" />
       </span>
     </label>
   );
@@ -38,7 +38,6 @@ function WishlistSelect({ label, value, onChange, children, className = "" }) {
 export default function CustomerWishlist() {
   const wish = useWishlist();
   const [type, setType] = useState("All");
-  const [q, setQ] = useState("");
   const [city, setCity] = useState("");
   const [category, setCategory] = useState("");
   const [vendor, setVendor] = useState("");
@@ -57,7 +56,6 @@ export default function CustomerWishlist() {
 
   const rows = useMemo(() => wish.rows.filter((item) =>
     (type === "All" || item.type === type) &&
-    (!q.trim() || `${item.name} ${item.vendor} ${item.description || ""}`.toLowerCase().includes(q.trim().toLowerCase())) &&
     (!city || item.city === city) &&
     (!category || item.category === category) &&
     (!vendor || item.vendor === vendor) &&
@@ -67,11 +65,10 @@ export default function CustomerWishlist() {
     : sort === "priceAsc" ? Number(a.price ?? Infinity) - Number(b.price ?? Infinity)
       : sort === "priceDesc" ? Number(b.price ?? -Infinity) - Number(a.price ?? -Infinity)
         : new Date(b.savedAt) - new Date(a.savedAt)),
-  [wish.rows, type, q, city, category, vendor, min, max, sort]);
+  [wish.rows, type, city, category, vendor, min, max, sort]);
 
   const activeFilters = [
     ["Type", type === "All" ? "" : `${type}s`, () => setType("All")],
-    ["Search", q.trim(), () => setQ("")],
     ["City", city, () => setCity("")],
     ["Category", category, () => setCategory("")],
     ["Vendor", vendor, () => setVendor("")],
@@ -81,7 +78,7 @@ export default function CustomerWishlist() {
   const priceError = min !== "" && max !== "" && Number(min) > Number(max);
 
   function clearFilters() {
-    setType("All"); setQ(""); setCity(""); setCategory("");
+    setType("All"); setCity(""); setCategory("");
     setVendor(""); setMin(""); setMax("");
   }
 
@@ -118,21 +115,17 @@ export default function CustomerWishlist() {
       </section>
 
       <section aria-label="Filter your wishlist" className="min-w-0 rounded-2xl border border-[#e2e7e0] bg-white shadow-[0_4px_24px_#344d3c04]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf0e9] p-4 sm:px-5">
-          <div role="group" aria-label="Wishlist categories" className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#f3f5f0] p-1 [scrollbar-width:thin]">
-            {["All", "Vendor", "Service", "Package"].map((key) => <button type="button" key={key} onClick={() => setType(key)} aria-pressed={type === key} aria-controls="wishlist-results" className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition motion-reduce:transition-none sm:text-sm ${type === key ? "border-[#e3e8dc]! bg-white! text-[#294b3b]! shadow-xs" : "border-transparent! bg-transparent! text-[#687461]! hover:bg-white/70! hover:text-[#294b3b]!"}`}>
-              {key === "All" ? "All favorites" : `${key}s`}<span className={`flex min-w-5 items-center justify-center rounded-md px-1 py-0.5 text-[10px] tabular-nums ${type === key ? "bg-[#eaf0e4] text-[#49623c]" : "bg-[#e7ebe2] text-[#6c7762]"}`}>{wish.loading || wish.error ? "—" : counts[key]}</span>
+        <div className="flex flex-col items-stretch justify-between gap-3 border-b border-[#edf0e9] p-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-5 sm:py-4">
+          <div role="group" aria-label="Wishlist categories" className="grid w-full min-w-0 grid-cols-2 gap-1 rounded-xl bg-[#f3f5f0] p-1 sm:flex sm:w-auto sm:max-w-full sm:overflow-x-auto sm:[scrollbar-width:thin]">
+            {["All", "Vendor", "Service", "Package"].map((key) => <button type="button" key={key} onClick={() => setType(key)} aria-pressed={type === key} aria-controls="wishlist-results" className={`inline-flex min-h-11 min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs font-medium leading-snug transition motion-reduce:transition-none sm:shrink-0 sm:justify-center sm:px-3 sm:text-sm ${type === key ? "border-[#e3e8dc]! bg-white! text-[#294b3b]! shadow-xs" : "border-transparent! bg-transparent! text-[#687461]! hover:bg-white/70! hover:text-[#294b3b]!"}`}>
+              <span className="min-w-0 text-left">{key === "All" ? "All favorites" : `${key}s`}</span><span className={`flex min-w-5 shrink-0 items-center justify-center rounded-md px-1 py-0.5 text-[10px] tabular-nums ${type === key ? "bg-[#eaf0e4] text-[#49623c]" : "bg-[#e7ebe2] text-[#6c7762]"}`}>{wish.loading || wish.error ? "—" : counts[key]}</span>
             </button>)}
           </div>
-          <button type="button" onClick={() => setShowMoreFilters((value) => !value)} aria-expanded={showMoreFilters} aria-controls="wishlist-more-filters" className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-xs font-medium transition ${showMoreFilters ? "border-[#a4b29b]! bg-[#edf2e7]! text-[#375438]!" : "border-[#e2e7dd]! bg-white! text-[#58694e]! hover:bg-[#f5f7f0]!"}`}><SlidersHorizontal size={15} aria-hidden="true" />More filters{[vendor, min, max].filter((value) => value !== "").length > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-[#e1e9d7] text-[10px] text-[#49623c]">{[vendor, min, max].filter((value) => value !== "").length}</span>}<ChevronDown size={14} className={`transition-transform motion-reduce:transition-none ${showMoreFilters ? "rotate-180" : ""}`} aria-hidden="true" /></button>
+          <button type="button" onClick={() => setShowMoreFilters((value) => !value)} aria-expanded={showMoreFilters} aria-controls="wishlist-more-filters" className={`inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 text-xs font-medium transition sm:w-auto ${showMoreFilters ? "border-[#a4b29b]! bg-[#edf2e7]! text-[#375438]!" : "border-[#e2e7dd]! bg-white! text-[#58694e]! hover:bg-[#f5f7f0]!"}`}><SlidersHorizontal size={15} className="shrink-0" aria-hidden="true" />More filters{[vendor, min, max].filter((value) => value !== "").length > 0 && <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#e1e9d7] text-[10px] text-[#49623c]">{[vendor, min, max].filter((value) => value !== "").length}</span>}<ChevronDown size={14} className={`shrink-0 transition-transform motion-reduce:transition-none ${showMoreFilters ? "rotate-180" : ""}`} aria-hidden="true" /></button>
         </div>
 
-        <div className="space-y-4 p-4 sm:p-5">
-          <div className="grid min-w-0 grid-cols-1 items-end gap-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr]">
-            <label className={`${field} sm:col-span-2 xl:col-span-1`}>
-              <span>Find a saved favorite</span>
-              <span className="relative block min-w-0"><Search size={17} className="pointer-events-none absolute top-4 left-4 text-[#7d8b73]" aria-hidden="true" /><input type="search" className={`${control} pl-11`} aria-label="Search wishlist" placeholder="Search your favorites…" value={q} onChange={(event) => setQ(event.target.value)} /></span>
-            </label>
+        <div className="space-y-4 p-3 sm:p-5">
+          <div className="grid min-w-0 grid-cols-2 items-end gap-x-3 gap-y-4 sm:gap-4">
             {[[city, setCity, "City", "city", "All cities"], [category, setCategory, "Category", "category", "All categories"]].map(([value, set, label, key, all]) => (
               <WishlistSelect key={key} label={label} value={value} onChange={set}>
                 <option value="">{all}</option>{[...new Set(wish.rows.map((item) => item[key]).filter(Boolean))].sort().map((option) => <option key={option} value={option}>{option}</option>)}
@@ -180,7 +173,7 @@ export default function CustomerWishlist() {
           <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-[#dfd2ba] bg-white px-6 py-10 text-center">
             <span className="flex size-16 items-center justify-center rounded-2xl bg-[#f3ece0] text-[#b49a70]">{wish.rows.length ? <Search size={26} strokeWidth={1.5} aria-hidden="true" /> : <Heart size={27} strokeWidth={1.5} aria-hidden="true" />}</span>
             <h3 className="mt-5 font-serif text-[27px] text-[#40523f]">{wish.rows.length ? "No matching favorites" : "A little inspiration starts here"}</h3>
-            <p className="mt-2 max-w-sm text-sm leading-6 text-[#687163]">{wish.rows.length ? "Try a different search or clear your filters to see more of your saved collection." : "Find a venue you love, a vendor who gets you, or the perfect finishing touch. Tap the heart to keep it here."}</p>
+            <p className="mt-2 max-w-sm text-sm leading-6 text-[#687163]">{wish.rows.length ? "Adjust or clear your filters to see more of your saved collection." : "Find a venue you love, a vendor who gets you, or the perfect finishing touch. Tap the heart to keep it here."}</p>
             {wish.rows.length ? <button type="button" onClick={clearFilters} className={`${primaryButton} mt-5 cursor-pointer`}>Clear filters<ArrowRight size={15} aria-hidden="true" /></button> : <Link to="/services" className={`${primaryButton} mt-5`}>Explore services<ArrowUpRight size={15} aria-hidden="true" /></Link>}
           </div>
         ) : (

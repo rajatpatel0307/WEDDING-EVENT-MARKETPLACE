@@ -18,6 +18,7 @@ import { communicationRequest } from "./api";
 import { useCommunicationSocket } from "./useCommunicationSocket";
 import { readFile, download } from "../customer/services/workspace.api";
 import { mergeChatMessages } from "../../services/chat-sync";
+import ConversationAvatar from "./ConversationAvatar";
 
 const date = (v) =>
   new Date(v).toLocaleDateString(undefined, {
@@ -431,11 +432,7 @@ export default function ChatPage({ role, emptyState, renderHeader, inboxFooter }
                   onClick={() => setParams({ conversation: c.id })}
                   disabled={busy || uploading}
                 >
-                  {c.image ? (
-                    <img src={c.image} alt="" />
-                  ) : (
-                    <span className="comm-avatar [&&]:w-[39px] [&&]:h-[39px] [&&]:object-cover [&&]:shrink-0 [&&]:rounded-[50%] [&&]:bg-[#e8eee5] [&&]:text-[#587052] [&&]:inline-flex [&&]:items-center [&&]:justify-center [&&]:text-[16px]">{c.customer?.[0]}</span>
-                  )}
+                  <ConversationAvatar image={c.image} name={c.customer} />
                   <span>
                     <strong>{c.customer}</strong>
                     <small>
@@ -487,17 +484,7 @@ export default function ChatPage({ role, emptyState, renderHeader, inboxFooter }
                 >
                   <ArrowLeft size={19} />
                 </button>
-                {conversation?.image ? (
-                  <img
-                    className="comm-avatar [&&]:w-[39px] [&&]:h-[39px] [&&]:object-cover [&&]:shrink-0 [&&]:rounded-[50%] [&&]:bg-[#e8eee5] [&&]:text-[#587052] [&&]:inline-flex [&&]:items-center [&&]:justify-center [&&]:text-[16px]"
-                    src={conversation.image}
-                    alt=""
-                  />
-                ) : (
-                  <span className="comm-avatar [&&]:w-[39px] [&&]:h-[39px] [&&]:object-cover [&&]:shrink-0 [&&]:rounded-[50%] [&&]:bg-[#e8eee5] [&&]:text-[#587052] [&&]:inline-flex [&&]:items-center [&&]:justify-center [&&]:text-[16px]">
-                    {conversation?.customer?.[0] || "C"}
-                  </span>
-                )}
+                <ConversationAvatar image={conversation?.image} name={conversation?.customer} />
                 <div>
                   <h2>{conversation?.customer || "Private conversation"}</h2>
                   <small>
