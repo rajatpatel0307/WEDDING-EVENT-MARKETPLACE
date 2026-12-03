@@ -4,6 +4,8 @@
 node_modules/
 **/node_modules/
 DB/
+tests/
+**tests/
 # =====================================
 # Environment variables and secrets
 # =====================================

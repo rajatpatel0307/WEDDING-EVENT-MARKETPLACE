@@ -7,7 +7,7 @@ import { useSelectedLocation } from "../../marketplace/location-selection";
 import PageMeta from "../../../components/common/PageMeta";
 import Hero from "../../../components/home/Hero";
 import ServiceCategories from "../../../components/home/ServiceCategories";
-import { HomeSectionHeader, HomeListingGrid } from "../../../components/home/HomeSection";
+import { HomeSectionHeader, HomeSectionLink, HomeListingGrid } from "../../../components/home/HomeSection";
 import MarketplaceCard from "../../../components/common/MarketplaceCard";
 import CollectionState from "../../../components/common/CollectionState";
 import HowItWorks from "../../../components/home/HowItWorks";
@@ -53,9 +53,10 @@ export default function HomePage() {
           description="An intimate garden, a grand ballroom, a little magic under the stars. Find a place that feels like your story."
           link="/venues"
           linkText="Discover venues"
+          linkClassName="max-md:hidden"
         />
         {data?.featuredVenues?.length ? (
-          <HomeListingGrid>
+          <HomeListingGrid mobileSlider label="Featured venues">
             {data.featuredVenues.map((item) => (
               <MarketplaceCard key={item.id} item={item} kind="venues" />
             ))}
@@ -68,6 +69,9 @@ export default function HomePage() {
             empty="Beautiful spaces are on their way."
           />
         )}
+        <div className="mt-5 flex justify-center md:hidden">
+          <HomeSectionLink to="/venues">Discover venues</HomeSectionLink>
+        </div>
       </section>
       <Suspense fallback={<CollectionState loading />}>
         <HomeCollections

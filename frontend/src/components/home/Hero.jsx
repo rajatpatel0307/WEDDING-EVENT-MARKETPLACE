@@ -1,6 +1,6 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, MapPin, ArrowUpRight, Flower2, Volume2, VolumeX } from "lucide-react";
+import { Search, MapPin, ArrowUpRight, Flower2 } from "lucide-react";
 import { useCustomerLocations, useSelectedLocation, setSelectedLocation } from "../../modules/marketplace/location-selection";
 import { marketplaceSearchPath } from "../../modules/marketplace/search-path";
 import { useMarketplace } from "../../modules/marketplace/api";
@@ -13,8 +13,6 @@ export default function Hero() {
   const city = useSelectedLocation(), setCity = setSelectedLocation;
   const locations = useCustomerLocations();
   const catalog = useMarketplace("/catalog");
-  const [isMuted, setIsMuted] = useState(true);
-  const videoRef = useRef(null);
   const navigate = useNavigate();
 
   function search(e) {
@@ -22,21 +20,13 @@ export default function Hero() {
     navigate(marketplaceSearchPath("", city, category));
   }
 
-  const toggleSound = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-    }
-  };
-
   return (
     <section className="relative w-full min-h-[95dvh] lg:min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-[#faf8f5] text-stone-900 pt-20 sm:pt-24 pb-10 sm:pb-14 px-4 sm:px-6 lg:px-8">
       {/* Background Video with Soft Blend */}
       <video
-        ref={videoRef}
         autoPlay
         loop
-        muted={isMuted}
+        muted
         playsInline
         preload="auto"
         className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none scale-105 opacity-65 md:opacity-75 contrast-[1.05] brightness-90 filter"
@@ -47,16 +37,6 @@ export default function Hero() {
       {/* Luxury Royal Overlays - Blends Dark Video into Light Web Layout */}
       <div className="absolute inset-0 z-[1] bg-gradient-to-b from-[#faf8f5]/5 via-black/3 to-[#faf8f5] pointer-events-none" />
       <div className="absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-amber-950/20 via-transparent to-[#faf8f5]/90 pointer-events-none" />
-
-      {/* Floating Sound Toggle */}
-      <button
-        type="button"
-        onClick={toggleSound}
-        aria-label={isMuted ? "Unmute video" : "Mute video"}
-        className="absolute top-5 right-5 sm:top-8 sm:right-8 z-30 p-2.5 sm:p-3 rounded-full bg-white/80 hover:bg-white backdrop-blur-md border border-amber-900/15 text-stone-800 hover:text-amber-700 shadow-md transition-all active:scale-95"
-      >
-        {isMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
-      </button>
 
       {/* Hero Central Content */}
       <div className="relative z-10 max-w-4xl mx-auto w-full my-auto text-center flex flex-col items-center pt-8 sm:pt-0">

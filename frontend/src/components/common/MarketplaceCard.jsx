@@ -61,12 +61,21 @@ export default function MarketplaceCard({ item, kind = "vendors" }) {
           </p>
         )}
         <div className="mp-card-facts flex justify-between gap-[8px] text-[10px] text-[#826d65] my-[13px] mx-0 [&.mp-card-facts_>_span]:flex [&.mp-card-facts_>_span]:items-center [&.mp-card-facts_>_span]:gap-[4px] [&.mp-card-facts_small]:text-[#a18e87] [&.mp-card-facts_small]:text-[9px] [&.mp-card-facts_svg]:text-[#ad8b5d] [@media(width<=767px)]:text-[11px] [@media(width<=767px)]:[&.mp-card-facts_small]:text-[10px]">
-          <span>
+          <span
+            className="mp-card-rating"
+            aria-label={item.reviewCount > 0
+              ? `${Number(item.rating || 0).toFixed(1)} out of 5 from ${item.reviewCount} ${Number(item.reviewCount) === 1 ? "review" : "reviews"}`
+              : undefined}
+          >
             {item.reviewCount > 0 ? (
               <>
-                <Star size={12} fill="currentColor" />
-                {Number(item.rating || 0).toFixed(1)}{" "}
-                <small>({item.reviewCount} reviews)</small>
+                <span className="mp-card-rating-score inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
+                  <Star size={12} fill="currentColor" className="shrink-0" aria-hidden="true" />
+                  {Number(item.rating || 0).toFixed(1)}
+                </span>
+                <small className="mp-card-review-count">
+                  ({item.reviewCount} {Number(item.reviewCount) === 1 ? "review" : "reviews"})
+                </small>
               </>
             ) : (
               "No reviews yet"
