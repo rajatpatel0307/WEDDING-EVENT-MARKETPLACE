@@ -151,7 +151,7 @@ export default function VendorProfilePage({ onBusyChange }) {
             </div>
           </div>
           <div className="grid gap-3 border-t border-[#edf0e7] bg-[#fcfdf9] px-5 py-4 text-[11px] sm:px-6">
-            <Link className="inline-flex items-center gap-2 text-[#7d8d6f] no-underline transition-colors hover:text-[#4d6d3c]" to="/auth/change-password"><Settings2 size={13} aria-hidden="true" />Manage account security</Link>
+            <Link className="inline-flex items-center gap-2 text-[#7d8d6f] no-underline transition-colors hover:text-[#4d6d3c]" to="/vendor/change-password"><Settings2 size={13} aria-hidden="true" />Manage account security</Link>
             <Link className="inline-flex items-center gap-2 text-[#7d8d6f] no-underline transition-colors hover:text-[#4d6d3c]" to={user?.vendor?.verificationStatus === "Approved" && user.vendor.active ? "/vendor/business/profile" : "/vendor/verification"}><BriefcaseBusiness size={13} aria-hidden="true" />{user?.vendor?.verificationStatus === "Approved" && user.vendor.active ? "View business profile" : "Continue business verification"}</Link>
           </div>
         </aside>

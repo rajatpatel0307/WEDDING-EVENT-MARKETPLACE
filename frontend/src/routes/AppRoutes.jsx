@@ -427,6 +427,7 @@ export default function AppRoutes() {
               }
             >
               <Route path="profile" element={<VendorProfilePage />} />
+              <Route path="change-password" element={<ResetPasswordPage change embedded />} />
               <Route path="legal" element={<LegalCenterPage />} />
               <Route path="media" element={<MediaLibrary role="Vendor" />} />
               <Route index element={<Navigate to="dashboard" replace />} />

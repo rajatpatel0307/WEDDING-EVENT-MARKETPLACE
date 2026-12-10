@@ -58,6 +58,7 @@ export const vendorNavigation = [
   },
 ];
 export function vendorTitle(path) {
+  if (path === "change-password") return "Change password";
   if (path === "orders" || path.startsWith("orders/")) return path === "orders" ? "Orders" : "Order details";
   return (
     vendorNavigation

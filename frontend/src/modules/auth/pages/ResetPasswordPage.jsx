@@ -12,10 +12,12 @@ import {
 import { mutate, client } from "../../../services/apollo";
 import { useAuth } from "../../../context/AuthContext";
 function PasswordLayout({ embedded, children }) {
+  const { user } = useAuth();
+  const profilePath = user?.role === "Vendor" ? "/vendor/profile" : "/admin/profile";
   if (!embedded) return <AuthLayout centered compact>{children}</AuthLayout>;
   return (
     <div className="mx-auto w-full max-w-[960px] py-[12px] max-[600px]:py-0">
-      <Link to="/admin/profile" className="mb-[22px] inline-flex items-center gap-[8px] text-[12px] font-medium text-[#547163] hover:text-[#176b60]">
+      <Link to={profilePath} className="mb-[22px] inline-flex items-center gap-[8px] text-[12px] font-medium text-[#547163] hover:text-[#176b60]">
         <ArrowLeft size={15} aria-hidden="true" /> Back to profile
       </Link>
       <section className="overflow-hidden rounded-[20px] border border-[#dfe8df] bg-white shadow-[0_10px_36px_#24483d08] [&_.field]:mb-[22px] [&_.field]:text-[12px] [&_.field]:text-[#365345] [&_.field_input]:min-h-[46px] [&_.field_input]:w-full [&_.field_input]:rounded-[10px] [&_.field_input]:border-[#dfe8e3] [&_.field_input]:bg-[#fbfcfa] [&_.field_input]:text-[14px] [&_.field_input]:pr-[44px] [&_.field_input:focus]:border-[#83ad9e] [&_.field_input:focus]:bg-white [&_.field_input:focus]:shadow-[0_0_0_3px_#176b6010] [&_.password-toggle]:text-[#708878] [&_.password-toggle:hover]:text-[#176b60] [&_.primary-button]:min-h-[44px] [&_.primary-button]:w-auto [&_.primary-button]:rounded-[9px] [&_.primary-button]:border-[#176b60]! [&_.primary-button]:bg-[#176b60]! [&_.primary-button]:px-[20px] [&_.primary-button]:text-[13px] [&_.primary-button]:shadow-[0_3px_10px_#176b6014] [&_.primary-button:hover]:border-[#11594f]! [&_.primary-button:hover]:bg-[#11594f]! max-[480px]:[&_.primary-button]:w-full">
@@ -114,7 +116,7 @@ export default function ResetPasswordPage({ change = false, embedded = false }) 
           placeholder={embedded ? "Re-enter your new password" : undefined}
         />
         <div className={embedded ? "mt-[6px] flex flex-wrap items-center justify-between gap-[14px] border-t border-[#edf1e9] pt-[22px] max-[480px]:flex-col-reverse max-[480px]:items-stretch" : undefined}>
-        {embedded && <Link className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] px-[8px] text-[12px] font-medium text-[#63786a] hover:text-[#176b60]" to="/admin/profile">Cancel</Link>}
+        {embedded && <Link className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] px-[8px] text-[12px] font-medium text-[#63786a] hover:text-[#176b60]" to={user?.role === "Vendor" ? "/vendor/profile" : "/admin/profile"}>Cancel</Link>}
         <Submit busy={busy}>
           {change ? "Change password" : "Reset Password"}
         </Submit>

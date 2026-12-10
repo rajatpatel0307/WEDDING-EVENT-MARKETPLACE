@@ -7,6 +7,7 @@ import { ApolloProvider } from "@apollo/client/react";
 import { client } from "./services/apollo";
 import { AuthProvider } from "./context/AuthContext";
 import AppRoutes from "./routes/AppRoutes";
+import WorkspaceAccessBoundary from "./routes/WorkspaceAccessBoundary";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 import ScrollToTop from "./components/common/ScrollToTop";
@@ -15,7 +16,9 @@ const router = createBrowserRouter([
     path: "*",
     element: (
       <AuthProvider>
-        <ApplicationContent />
+        <WorkspaceAccessBoundary>
+          <ApplicationContent />
+        </WorkspaceAccessBoundary>
       </AuthProvider>
     ),
   },
