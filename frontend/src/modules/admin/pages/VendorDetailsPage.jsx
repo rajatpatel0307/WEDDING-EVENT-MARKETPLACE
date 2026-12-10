@@ -34,7 +34,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { adminRequest, date, money, number } from "../api";
-import { Badge, Empty, ErrorState, Skeleton } from "../components/AdminTable";
+import { Badge, Empty, ErrorState, Skeleton, mobileRecordTableStyles } from "../components/AdminTable";
 import AdminDialog from "../components/AdminDialog";
 import { BookingStatus } from "../components/BookingUI";
 import { useAuth } from "../../../context/AuthContext";
@@ -65,6 +65,18 @@ const countedTabs = new Set([
   "services", "packages", "bookings",  "reviews", "documents",
 ]);
 const columns = {
+  documents: [
+    ["type", "Document type"], ["number", "Document number"],
+    ["status", "Status"], ["createdAt", "Uploaded on"],
+    ["verifiedAt", "Reviewed on"], ["verifiedBy", "Reviewed by"],
+    ["reason", "Rejection reason"], ["actions", "Actions"],
+  ],
+  locations: [
+    ["city", "City"], ["address", "Address line 1"], ["line2", "Address line 2"],
+    ["landmark", "Landmark"], ["state", "State"], ["postalCode", "Postal code"],
+    ["country", "Country"], ["isPrimary", "Primary location"], ["active", "Status"],
+  ],
+  categories: [["name", "Category"], ["isPrimary", "Primary category"]],
   payments: [
     ["reference", "Payment reference"],
     ["booking", "Booking"],
@@ -224,6 +236,53 @@ function Info({ label, children }) {
     </div>
   );
 }
+
+export function VendorRecordTable({ section, rows, tableColumns = columns[section], renderCell, className = "" }) {
+  return (
+    <div
+      className={`w-full min-w-0 ${mobileRecordTableStyles} ${className}`}
+      style={{ "--records-min-width": `${Math.max(520, tableColumns.length * 180)}px` }}
+      role="region"
+      aria-label={`Vendor ${section} table`}
+      tabIndex={0}
+    >
+      <table className="ad-table w-full min-w-[var(--records-min-width)] table-fixed border-collapse text-left text-xs [&_th]:border-y [&_th]:border-[#eaf0e6] [&_th]:bg-[#fafbf8] [&_th]:px-3 [&_th]:py-3 [&_th]:text-[11px] [&_th]:font-medium [&_th]:text-[#81917d] [&_td]:border-b [&_td]:border-[#f0f3ec] [&_td]:px-3 [&_td]:py-3 [&_td]:align-top [&_td]:wrap-anywhere [&_td]:text-[#758570]">
+        <caption className="sr-only">Vendor {section} records</caption>
+        <thead><tr>{tableColumns.map(([field, label]) => <th key={field} scope="col">{label}</th>)}</tr></thead>
+        <tbody>{rows.map((row, index) => <tr key={row.id ?? index}>{tableColumns.map(([field]) => <td key={field}>{renderCell ? renderCell(field, row) : <Cell field={field} row={row} section={section} />}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function VendorBusinessTable({ vendor, categories }) {
+  const rows = [
+    ["Business name", vendor.businessName], ["Owner name", vendor.owner],
+    ["GST number", vendor.gst], ["PAN number", vendor.pan],
+    ["Business email", vendor.businessEmail], ["Business phone", vendor.businessPhone],
+    ["Registered marketplace location", vendor.registeredLocation || "Not assigned"],
+    ["Owner email", vendor.ownerEmail], ["Owner phone", vendor.ownerPhone],
+    ["Verification status", <Badge highlighted>{vendor.status}</Badge>],
+    ["Vendor account", <Badge highlighted>{vendor.active ? "Active" : "Inactive"}</Badge>],
+    ["Registered on", timestamp(vendor.createdAt)],
+    ["Last approved", vendor.verifiedAt ? timestamp(vendor.verifiedAt) : "Not yet recorded"],
+    ["Last updated", timestamp(vendor.updatedAt)], ["Verification cycle", vendor.cycle || 1],
+    ["Business description", <span className="whitespace-pre-wrap">{vendor.description || "No description provided."}</span>],
+    ["Business categories", categories.map(category => `${category.name}${category.isPrimary ? " (Primary)" : ""}`).join(", ") || "No categories selected"],
+  ].map(([label, value]) => ({ id: label, label, value }));
+  return <VendorRecordTable section="business information" rows={rows} tableColumns={[["label", "Field"], ["value", "Details"]]} className="md:hidden" renderCell={(field, row) => row[field] || "Not provided"} />;
+}
+
+function DocumentTableActions({ doc, onDocument }) {
+  const button = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-[#dfe7df] bg-white px-2 py-1.5 text-[11px] text-[#63786a] hover:bg-[#f0f5ef] disabled:cursor-not-allowed disabled:opacity-40";
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      <button type="button" className={button} onClick={() => onDocument("view", doc)}><Eye size={13} />View</button>
+      <button type="button" className={button} disabled={doc.status === "Approved"} onClick={() => onDocument("Approved", doc)}><Check size={13} />Approve</button>
+      <button type="button" className={`${button} text-[#b25454]`} disabled={doc.status === "Rejected"} onClick={() => onDocument("Rejected", doc)}><X size={13} />Reject</button>
+    </div>
+  );
+}
 function VendorImage({
   src,
   alt = "",
@@ -253,7 +312,9 @@ function VendorImage({
 }
 function LocationCards({ rows }) {
   return (
-    <div className="cd-address-grid vd-locations grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(width<=600px)]:grid-cols-[1fr] [@media(600px<width<=1200px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[18px] [padding:0_24px_24px]">
+    <>
+      <VendorRecordTable section="locations" rows={rows} className="md:hidden" />
+    <div className="cd-address-grid vd-locations hidden md:grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(width<=600px)]:grid-cols-[1fr] [@media(600px<width<=1200px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[18px] [padding:0_24px_24px]">
       {rows.map((row) => (
         <article className="cd-address [border-top-width:1px] [border-top-style:solid] [border-top-color:#e4eae4] [border-right-width:1px] [border-right-style:solid] [border-right-color:#e4eae4] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:#e4eae4] [border-left-width:1px] [border-left-style:solid] [border-left-color:#e4eae4] p-[21px] rounded-[9px] [&_>_div]:flex [&_>_div]:items-center [&_>_div]:gap-[8px] [&_>_div]:text-[#65816e] [&_h3]:text-[13px] [&_h3]:m-[0] [&_h3]:flex-1 [&_small]:text-[#8c9a8f]" key={row.id}>
           <div>
@@ -279,6 +340,7 @@ function LocationCards({ rows }) {
         </article>
       ))}
     </div>
+    </>
   );
 }
 function AuditValue({ value }) {
@@ -295,6 +357,9 @@ function AuditValue({ value }) {
 }
 function Cell({ field, row, section }) {
   const value = row[field];
+  if (field === "isPrimary") return value ? "Yes" : "No";
+  if (field === "name" && section === "categories")
+    return <Link className="text-[#176b60] hover:underline" to={`/admin/categories?q=${encodeURIComponent(value)}`}>{value}</Link>;
   if (field === "guestRange")
     return `${row.minimumGuests ?? "Any"} – ${row.maximumGuests ?? "No limit"}`;
   if (field === "image")
@@ -348,6 +413,7 @@ function Cell({ field, row, section }) {
   if (
     [
       "createdAt",
+      "verifiedAt",
       "paidAt",
       "validUntil",
       "lastBookingAt",
@@ -402,8 +468,8 @@ function VendorBookingRecords({ rows, page, size, total, onPageChange }) {
   const pagerButton = "inline-flex size-[32px] items-center justify-center rounded-[7px] border border-[#e1e9e3] bg-white text-[#6e8876] transition-colors hover:border-[#b8cebf] hover:bg-[#f3f7f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176b60] disabled:cursor-not-allowed disabled:opacity-40";
   return (
     <>
-      <div className="@container/vendor-bookings w-full min-w-0">
-        <table className="w-full table-fixed border-collapse text-left [&_th]:min-w-0 [&_th]:wrap-anywhere [&_td]:min-w-0 [&_td]:wrap-anywhere [@container_vendor-bookings_(max-width:1100px)]:block [@container_vendor-bookings_(max-width:1100px)]:[&_tbody]:block [@container_vendor-bookings_(max-width:1100px)]:[&_tbody]:w-full [@container_vendor-bookings_(max-width:1100px)]:[&_colgroup]:hidden [@container_vendor-bookings_(max-width:1100px)]:[&_thead]:hidden [@container_vendor-bookings_(max-width:1100px)]:[&_tbody_tr]:grid [@container_vendor-bookings_(max-width:1100px)]:[&_tbody_tr]:grid-cols-2 [@container_vendor-bookings_(max-width:1100px)]:[&_tbody_tr]:gap-x-7 [@container_vendor-bookings_(max-width:1100px)]:[&_tbody_tr]:gap-y-[22px] [@container_vendor-bookings_(max-width:1100px)]:[&_tbody_tr]:p-6 [@container_vendor-bookings_(max-width:1100px)]:[&_td]:block [@container_vendor-bookings_(max-width:1100px)]:[&_td]:p-0! [@container_vendor-bookings_(max-width:1100px)]:[&_td]:before:mb-2 [@container_vendor-bookings_(max-width:1100px)]:[&_td]:before:block [@container_vendor-bookings_(max-width:1100px)]:[&_td]:before:text-[9px] [@container_vendor-bookings_(max-width:1100px)]:[&_td]:before:font-medium [@container_vendor-bookings_(max-width:1100px)]:[&_td]:before:tracking-[.7px] [@container_vendor-bookings_(max-width:1100px)]:[&_td]:before:text-[#8b9c90] [@container_vendor-bookings_(max-width:1100px)]:[&_td]:before:uppercase [@container_vendor-bookings_(max-width:1100px)]:[&_td]:before:content-[attr(data-label)] [@container_vendor-bookings_(max-width:520px)]:[&_tbody_tr]:grid-cols-[minmax(0,1fr)] [@container_vendor-bookings_(max-width:520px)]:[&_tbody_tr]:gap-5 [@container_vendor-bookings_(max-width:520px)]:[&_tbody_tr]:p-5">
+      <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#176b60]" role="region" aria-label="Vendor bookings table" tabIndex={0}>
+        <table className="w-full table-fixed border-collapse text-left [&_th]:min-w-0 [&_th]:wrap-anywhere [&_td]:min-w-0 [&_td]:wrap-anywhere min-w-[1280px]">
           <caption className="sr-only">Vendor bookings with customer and event details, services, payment balances, statuses, notes and creation dates.</caption>
           <colgroup>
             {[160, 150, 200, 170, 130, 120, 210, 140].map((width, i) => <col key={i} style={{ width: `${width / 1280 * 100}%` }} />)}
@@ -513,7 +579,9 @@ function Records({ id, section, version, onDocument, compact = false }) {
       {section === "locations" ? (
         <LocationCards rows={result.rows} />
       ) : section === "documents" ? (
-        <div className="vd-documents grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(width<=600px)]:grid-cols-[1fr] [@media(600px<width<=1200px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[18px] [padding:0_24px_24px] [@media(width<=600px)]:[padding:0_17px_17px]">
+        <>
+        <VendorRecordTable section="documents" rows={result.rows} className="md:hidden" renderCell={(field, doc) => field === "actions" ? <DocumentTableActions doc={doc} onDocument={onDocument} /> : <Cell field={field} row={doc} section="documents" />} />
+        <div className="vd-documents hidden md:grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(width<=600px)]:grid-cols-[1fr] [@media(600px<width<=1200px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[18px] [padding:0_24px_24px] [@media(width<=600px)]:[padding:0_17px_17px]">
           {result.rows.map((doc) => (
             <article className="vd-document [border-top-width:1px] [border-top-style:solid] [border-top-color:#e3e9df] [border-right-width:1px] [border-right-style:solid] [border-right-color:#e3e9df] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:#e3e9df] [border-left-width:1px] [border-left-style:solid] [border-left-color:#e3e9df] rounded-[10px] p-[21px] flex flex-col [&_h3]:text-[14px] [&_h3]:[margin:0_0_19px] [&_h3]:font-[600] [&_h3]:text-[#425a3e] [&_dl]:grid [&_dl]:gap-[16px] [&_dl]:[margin:0_0_22px]" key={doc.id}>
               <div className="vd-document-top flex items-center justify-between gap-[10px] mb-[17px]">
@@ -556,8 +624,15 @@ function Records({ id, section, version, onDocument, compact = false }) {
             </article>
           ))}
         </div>
+        </>
       ) : (
-        <div className="ad-table-wrap w-full min-w-0">
+        <div
+          className={`ad-table-wrap w-full min-w-0 ${mobileRecordTableStyles}`}
+          style={{ "--records-min-width": `${Math.max(720, cols.length * 180)}px` }}
+          role="region"
+          aria-label={`Vendor ${section} table`}
+          tabIndex={0}
+        >
           <table className="ad-table cd-table vd-table w-full border-collapse [table-layout:fixed] text-[10px] [@media(width<=1200px)]:text-[9px] text-left [&_th]:[background:#fafbf8] [&_th]:text-[#94a08f] [&_th]:tracking-[0.3px] [&_th]:text-[9px] [&_th]:font-[500] [&_th]:[border-bottom-width:1px] [&_th]:[border-bottom-style:solid] [&_th]:[border-bottom-color:#eaf0e6] [&_th]:[padding:12px_17px] [@media(width<=1200px)]:[&_th]:[padding:12px_10px] [&_th]:[overflow-wrap:anywhere] [&_th_button]:flex [&_th_button]:items-center [&_th_button]:gap-[4px] [&_th_button]:max-w-full [&_th_button]:text-left [&_th_button]:[border-top-width:0] [&_th_button]:[border-top-style:none] [&_th_button]:[border-top-color:currentColor] [&_th_button]:[border-right-width:0] [&_th_button]:[border-right-style:none] [&_th_button]:[border-right-color:currentColor] [&_th_button]:[border-bottom-width:0] [&_th_button]:[border-bottom-style:none] [&_th_button]:[border-bottom-color:currentColor] [&_th_button]:[border-left-width:0] [&_th_button]:[border-left-style:none] [&_th_button]:[border-left-color:currentColor] [&_th_button]:[background:none] [&_th_button]:text-[inherit] [&_th_button]:p-[0] [&_td]:[padding:15px_17px] [@media(width<=767px)]:[&_td]:p-[0] [@media(767px<width<=1200px)]:[&_td]:[padding:12px_10px] [&_td]:[border-bottom-width:1px] [@media(width<=767px)]:[&_td]:[border-bottom-width:0] [&_td]:[border-bottom-style:solid] [@media(width<=767px)]:[&_td]:[border-bottom-style:none] [&_td]:[border-bottom-color:#f0f3ec] [@media(width<=767px)]:[&_td]:[border-bottom-color:currentColor] [&_td]:text-[#758570] [&_td]:[overflow-wrap:anywhere] [&_td]:[vertical-align:top] [&_tbody_tr:last-child_td]:[border-bottom-width:0] [&_tbody_tr:last-child_td]:[border-bottom-style:none] [&_tbody_tr:last-child_td]:[border-bottom-color:currentColor] [&_tbody_tr:hover]:[background:#fcfdf9] [@media(width<=767px)]:[&_thead]:hidden [@media(width<=767px)]:block [@media(width<=767px)]:[&_tbody]:block [@media(width<=767px)]:[&_tbody]:w-full [@media(width<=767px)]:[&_tr]:block [@media(width<=767px)]:[&_tr]:w-full [@media(width<=767px)]:[&_td]:block [@media(width<=767px)]:[&_td]:w-full [@media(width<=767px)]:[&_tbody_tr]:[padding:13px_16px] [@media(width<=767px)]:[&_tbody_tr]:[border-bottom-width:1px] [@media(width<=767px)]:[&_tbody_tr]:[border-bottom-style:solid] [@media(width<=767px)]:[&_tbody_tr]:[border-bottom-color:#e9eee4] [@media(width<=767px)]:[&_tbody_tr]:grid [@media(width<=767px)]:[&_tbody_tr]:grid-cols-[repeat(2,_minmax(0,_1fr))] [@media(width<=767px)]:[&_tbody_tr]:gap-[11px_17px] [@media(width<=767px)]:[&_td]:[border-top-width:0] [@media(width<=767px)]:[&_td]:[border-top-style:none] [@media(width<=767px)]:[&_td]:[border-top-color:currentColor] [@media(width<=767px)]:[&_td]:[border-right-width:0] [@media(width<=767px)]:[&_td]:[border-right-style:none] [@media(width<=767px)]:[&_td]:[border-right-color:currentColor] [@media(width<=767px)]:[&_td]:[border-left-width:0] [@media(width<=767px)]:[&_td]:[border-left-style:none] [@media(width<=767px)]:[&_td]:[border-left-color:currentColor] [@media(width<=767px)]:[&_td]:text-[10px] [@media(width<=767px)]:[&_td]:min-w-0 [@media(width<=767px)]:[&_td:before]:[content:attr(data-label)] [@media(width<=767px)]:[&_td:before]:block [@media(width<=767px)]:[&_td:before]:text-[8px] [@media(width<=767px)]:[&_td:before]:text-[#a1ad96] [@media(width<=767px)]:[&_td:before]:mb-[4px] [@media(width<=767px)]:[&_td:first-child]:col-[1/-1] [@media(width<=767px)]:[&_td:last-child_.ad-row-actions]:ml-[-5px] [&_th]:whitespace-nowrap [&_td]:max-w-[300px] [@media(width<=600px)]:[&_td]:max-w-[none] [@media(width<=600px)]:[&_.cd-long-text]:min-w-0 [@media(width<=600px)]:[&_.cd-long-text]:max-w-[none] [@media(width<=600px)]:[&_.cd-nowrap]:[white-space:normal]">
             <caption className="sr-only">Vendor {section}</caption>
             <thead>
@@ -1041,7 +1116,14 @@ export default function VendorDetailsPage() {
               </div>
               <span className="cd-period text-[10px] text-[#85958a] whitespace-nowrap">Lifetime activity</span>
             </div>
-            <div className="cd-stats vd-stats grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(width<=600px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[14px] [@media(width<=600px)]:gap-[10px] mb-[24px] [@media(width<=600px)]:[&_.cd-stat:last-child]:col-[1/-1]">
+            <VendorRecordTable
+              section="overview summary"
+              className="mb-6 md:hidden"
+              tableColumns={[["label", "Metric"], ["value", "Value"]]}
+              rows={stats.map(([key, label, Icon, target]) => ({ id: key, label, target, value: ["gross", "pending"].includes(key) ? money(r[key]) : key === "rating" ? s.rating == null ? "Not rated" : `${Number(s.rating).toFixed(1)} / 5` : number(s[key]) }))}
+              renderCell={(field, row) => field === "label" ? <button type="button" className="text-left text-[#176b60] hover:underline" onClick={() => selectTab(row.target)}>{row.label}</button> : row.value}
+            />
+            <div className="cd-stats vd-stats hidden md:grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(width<=600px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[14px] [@media(width<=600px)]:gap-[10px] mb-[24px] [@media(width<=600px)]:[&_.cd-stat:last-child]:col-[1/-1]">
               {stats.map(([key, label, Icon, target]) => (
                 <button
                   key={key}
@@ -1226,6 +1308,8 @@ export default function VendorDetailsPage() {
                   <p className="m-0 mt-[4px] text-[11px] leading-[1.6] text-[#93a196]">Legal identity, contact details and marketplace categories.</p>
                 </div>
               </div>
+              <VendorBusinessTable vendor={v} categories={categories} />
+              <div className="hidden md:block">
               <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.3fr)] items-start gap-[28px] p-[24px] [@media(width<=1100px)]:grid-cols-[repeat(2,minmax(0,1fr))] [@media(width<=600px)]:grid-cols-[1fr] [@media(width<=600px)]:gap-[24px] [@media(width<=600px)]:p-[20px]">
                 <section className="min-w-0" aria-labelledby="vendor-identity-heading">
                   <h3 id="vendor-identity-heading" className="m-0 mb-[20px] text-[12px] font-semibold text-[#3e5f4c]">Business identity</h3>
@@ -1278,6 +1362,7 @@ export default function VendorDetailsPage() {
                   </div>
                 </section>
               </div>
+              </div>
             </section>
             <section className="ad-panel vd-business-locations [background:white] [border-top-width:1px] [border-top-style:solid] [border-top-color:#e5ebe6] [border-right-width:1px] [border-right-style:solid] [border-right-color:#e5ebe6] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:#e5ebe6] [border-left-width:1px] [border-left-style:solid] [border-left-color:#e5ebe6] rounded-[12px] [box-shadow:0_3px_8px_#263f2d02] min-w-0 [overflow-x:hidden] [overflow-y:hidden] mt-[22px]">
               <div className="ad-panel-heading flex items-center justify-between gap-[15px] [padding:21px_22px_17px] [@media(width<=767px)]:[padding:18px_16px] [@media(767px<width<=1200px)]:[padding:17px_16px] [&_p]:text-[10px] [@media(width<=1200px)]:[&_p]:text-[9px] [&_p]:mt-[4px] [@media(width<=767px)]:[&_h2]:text-[14px] [@media(767px<width<=1200px)]:[&_h2]:text-[13px] [@media(width<=767px)]:flex-wrap">
@@ -1307,7 +1392,9 @@ export default function VendorDetailsPage() {
               <span className="inline-flex shrink-0 items-center rounded-full border border-[#e4ebe4] bg-[#f7f9f5] px-[11px] py-[5px] text-[10px] font-medium text-[#78917b]">{number(categories.length)} {categories.length === 1 ? "category" : "categories"}</span>
             </div>
             {categories.length ? (
-              <ul className="m-0 grid list-none grid-cols-[repeat(3,minmax(0,1fr))] gap-[12px] p-[24px] [@media(width<=1200px)]:grid-cols-[repeat(2,minmax(0,1fr))] [@media(width<=600px)]:grid-cols-[1fr] [@media(width<=600px)]:p-[20px]">
+              <>
+              <VendorRecordTable section="categories" rows={categories} className="md:hidden" />
+              <ul className="m-0 hidden md:grid list-none grid-cols-[repeat(3,minmax(0,1fr))] gap-[12px] p-[24px] [@media(width<=1200px)]:grid-cols-[repeat(2,minmax(0,1fr))] [@media(width<=600px)]:grid-cols-[1fr] [@media(width<=600px)]:p-[20px]">
                 {categories.map(category => (
                   <li key={category.id} className="min-w-0">
                     <Link
@@ -1329,6 +1416,7 @@ export default function VendorDetailsPage() {
                   </li>
                 ))}
               </ul>
+              </>
             ) : (
               <Empty text="No categories assigned" description="Assigned service categories will appear here." />
             )}
@@ -1342,7 +1430,8 @@ export default function VendorDetailsPage() {
               </div>
               <span className="cd-period text-[10px] text-[#85958a] whitespace-nowrap">Lifetime totals</span>
             </div>
-            <div className="cd-stats vd-revenue-stats grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(width<=600px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[14px] [@media(width<=600px)]:gap-[10px] mb-[24px] [&_.cd-stat]:[cursor:default] [&_.cd-stat:hover]:[transform:none] [&_.cd-stat:hover]:[border-top-color:#e2e9e3] [&_.cd-stat:hover]:[border-right-color:#e2e9e3] [&_.cd-stat:hover]:[border-bottom-color:#e2e9e3] [&_.cd-stat:hover]:[border-left-color:#e2e9e3]">
+            <VendorRecordTable section="earnings summary" className="mb-6 md:hidden" tableColumns={[["label", "Metric"], ["value", "Amount (INR)"]]} rows={revenueCards.map(([key, label]) => ({ id: key, label, value: money(r[key]) }))} />
+            <div className="cd-stats vd-revenue-stats hidden md:grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(width<=600px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[14px] [@media(width<=600px)]:gap-[10px] mb-[24px] [&_.cd-stat]:[cursor:default] [&_.cd-stat:hover]:[transform:none] [&_.cd-stat:hover]:[border-top-color:#e2e9e3] [&_.cd-stat:hover]:[border-right-color:#e2e9e3] [&_.cd-stat:hover]:[border-bottom-color:#e2e9e3] [&_.cd-stat:hover]:[border-left-color:#e2e9e3]">
               {revenueCards.map(([key, label]) => (
                 <div className={`cd-stat [background:white] [border-top-width:1px] [border-top-style:solid] [border-top-color:#e2e9e3] [border-right-width:1px] [border-right-style:solid] [border-right-color:#e2e9e3] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:#e2e9e3] [border-left-width:1px] [border-left-style:solid] [border-left-color:#e2e9e3] rounded-[10px] [padding:17px_19px_14px] [@media(width<=600px)]:[padding:14px_12px] text-left [transition:border-color_0.2s,_transform_0.2s] min-w-0 cursor-pointer [&:hover]:[border-top-color:#6eaa91] [&:hover]:[border-right-color:#6eaa91] [&:hover]:[border-bottom-color:#6eaa91] [&:hover]:[border-left-color:#6eaa91] [&:hover]:[transform:translateY(-2px)] [&_>_div]:flex [&_>_div]:items-center [&_>_div]:justify-between [&_>_div]:text-[#798d7e] [&_>_div]:gap-[8px] [&_>_div_>_span]:text-[11px] [@media(width<=600px)]:[&_>_div_>_span]:text-[10px] [&_>_div_>_span]:text-[#6c7e72] [&_>_strong]:block [&_>_strong]:text-[clamp(20px,_2vw,_29px)] [&_>_strong]:font-[600] [&_>_strong]:tracking-[-0.7px] [&_>_strong]:text-[#2f4a3c] [&_>_strong]:[margin:10px_0_8px] [&_>_strong]:[overflow-wrap:anywhere] [&_>_small]:flex [&_>_small]:items-center [&_>_small]:justify-between [&_>_small]:gap-[8px] [&_>_small]:text-[#92a095] [&_>_small]:text-[9px] [@media(width<=600px)]:[&_>_small]:text-[8px] [&_>_small]:font-[400] [&.cd-stat-spending]:[background:#edf5ef] [&.cd-stat-spending]:[border-top-color:#d7e7db] [&.cd-stat-spending]:[border-right-color:#d7e7db] [&.cd-stat-spending]:[border-bottom-color:#d7e7db] [&.cd-stat-spending]:[border-left-color:#d7e7db] [&.cd-stat-spending_>_div]:text-[#438963] [&.cd-stat-completed_>_div]:text-[#438963] [&.cd-stat-cancelled_>_div]:text-[#bd7b77] [&.cd-stat-pending_>_div]:text-[#b89954] [&.cd-stat-reviews_>_div]:text-[#b89954] [&.vd-stat-gross]:[background:#eef5ef] [&.vd-stat-gross]:[border-top-color:#dae7d8] [&.vd-stat-gross]:[border-right-color:#dae7d8] [&.vd-stat-gross]:[border-bottom-color:#dae7d8] [&.vd-stat-gross]:[border-left-color:#dae7d8] [&.vd-stat-pending_>_div]:text-[#b59b5c] [&.vd-stat-rating_>_div]:text-[#b59b5c] [&.vd-stat-reviews_>_div]:text-[#b59b5c] vd-stat-${key}`} key={key}>
                   <div>

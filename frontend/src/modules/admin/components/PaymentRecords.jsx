@@ -71,22 +71,22 @@ export default function PaymentRecords({
     {beforeTable}
 
     <section aria-label="Payment records" className="min-w-0 rounded-2xl border border-[#e0e9e3] bg-white shadow-sm shadow-[#254c3810]">
-      <div className="flex flex-wrap items-center gap-2.5 rounded-t-2xl bg-[#fcfdfc] p-4 sm:px-5">
-        <label className="flex min-w-0 flex-[1_1_240px] items-center gap-2 rounded-lg border border-[#dce6e1] bg-white px-3 focus-within:border-[#82b29f] focus-within:ring-2 focus-within:ring-[#176b60]/10">
+      <div className="grid grid-cols-2 items-center gap-3 rounded-t-2xl bg-[#fcfdfc] p-4 sm:flex sm:flex-wrap sm:gap-2.5 sm:px-5">
+        <label className="col-span-2 flex min-h-10 min-w-0 flex-[1_1_240px] items-center gap-2 rounded-lg border border-[#dce6e1] bg-white px-3 focus-within:border-[#82b29f] focus-within:ring-2 focus-within:ring-[#176b60]/10">
           <Search size={16} className="shrink-0 text-[#8ba094]" aria-hidden="true" />
           <input aria-label="Search payments" type="search" maxLength={200} placeholder="Search payment, transaction or customer…" value={query} onChange={(event) => onQueryChange(event.target.value)} className="min-w-0! flex-1 border-0! bg-transparent! px-0! py-2.5! text-xs! shadow-none! outline-none! placeholder:text-[#9aa89f]" />
         </label>
-        <select aria-label="Filter payment gateway" className={control} value={gateway} onChange={(event) => onGatewayChange(event.target.value)}><option value="">All gateways</option>{gatewayOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select>
-        <select aria-label="Filter payment status" className={control} value={status} onChange={(event) => onStatusChange(event.target.value)}><option value="">All statuses</option>{statuses.map((value) => <option key={value} value={value}>{value}</option>)}</select>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-[10px] text-[#819587]">From<input aria-label="Created from" type="date" value={from} max={to || undefined} className={`${control} w-[136px]! min-w-0! px-2! text-[11px]!`} onChange={(event) => onFromChange(event.target.value)} /></label>
-          <label className="flex items-center gap-1.5 text-[10px] text-[#819587]">To<input aria-label="Created until" type="date" value={to} min={from || undefined} className={`${control} w-[136px]! min-w-0! px-2! text-[11px]!`} onChange={(event) => onToChange(event.target.value)} /></label>
+        <select aria-label="Filter payment gateway" className={`${control} w-full! min-w-0! sm:w-auto!`} value={gateway} onChange={(event) => onGatewayChange(event.target.value)}><option value="">All gateways</option>{gatewayOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+        <select aria-label="Filter payment status" className={`${control} w-full! min-w-0! sm:w-auto!`} value={status} onChange={(event) => onStatusChange(event.target.value)}><option value="">All statuses</option>{statuses.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+        <div className="col-span-2 grid min-w-0 grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+          <label className="flex min-w-0 flex-col gap-1.5 text-[11px] text-[#819587] sm:flex-row sm:items-center sm:text-[10px]">From<input aria-label="Created from" type="date" value={from} max={to || undefined} className={`${control} w-full! min-w-0! px-2! text-[11px]! sm:w-[136px]!`} onChange={(event) => onFromChange(event.target.value)} /></label>
+          <label className="flex min-w-0 flex-col gap-1.5 text-[11px] text-[#819587] sm:flex-row sm:items-center sm:text-[10px]">To<input aria-label="Created until" type="date" value={to} min={from || undefined} className={`${control} w-full! min-w-0! px-2! text-[11px]! sm:w-[136px]!`} onChange={(event) => onToChange(event.target.value)} /></label>
         </div>
-        <div className="relative" onKeyDown={(event) => { if (event.key === "Escape") onColumnsOpenChange(false); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onColumnsOpenChange(false); }}>
-          <button type="button" className={button} aria-expanded={columnsOpen} aria-controls="payment-columns" onClick={() => onColumnsOpenChange(!columnsOpen)}><SlidersHorizontal size={14} aria-hidden="true" />Columns</button>
+        <div className="relative min-w-0 max-sm:[&>#payment-columns]:left-0 max-sm:[&>#payment-columns]:right-auto max-sm:[&>#payment-columns]:max-w-[calc(100vw_-_64px)]" onKeyDown={(event) => { if (event.key === "Escape") onColumnsOpenChange(false); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onColumnsOpenChange(false); }}>
+          <button type="button" className={`${button} w-full sm:w-auto`} aria-expanded={columnsOpen} aria-controls="payment-columns" onClick={() => onColumnsOpenChange(!columnsOpen)}><SlidersHorizontal size={14} aria-hidden="true" />Columns</button>
           {columnsOpen && <div id="payment-columns" className="absolute right-0 z-30 mt-2 grid max-h-72 w-52 gap-1 overflow-y-auto rounded-xl border border-[#dfe8e1] bg-white p-2 shadow-lg shadow-[#254c3820]">{columns.map((key) => <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-xs text-[#607b69] hover:bg-[#f2f7f4]"><input type="checkbox" className="size-3.5! w-auto! accent-[#176b60]" checked={visible.includes(key)} disabled={visible.length === 1 && visible.includes(key)} onChange={() => onColumnsChange(visible.includes(key) ? visible.filter((field) => field !== key) : [...visible, key])} />{labels[key] || key}</label>)}</div>}
         </div>
-        <button type="button" className={button} disabled={exporting || loading || !total} onClick={onExport}>{exporting ? <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}{exporting ? "Exporting…" : "Export"}</button>
+        <button type="button" className={`${button} w-full sm:w-auto`} disabled={exporting || loading || !total} onClick={onExport}>{exporting ? <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}{exporting ? "Exporting…" : "Export"}</button>
       </div>
 
       {filters.length > 0 && <div className="flex flex-wrap items-center gap-2 border-t border-[#edf2ee] px-4 py-3 sm:px-5"><span className="text-[10px] text-[#8a9e90]">Applied:</span>{filters.map(([title,value,remove]) => <button type="button" key={title} aria-label={`Remove ${title.toLowerCase()} filter`} onClick={remove} className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-[#edf4ef] px-2 py-1 text-[10px] text-[#52755d]"><span className="max-w-44 truncate">{title}: {value}</span><X size={11} aria-hidden="true" /></button>)}<button type="button" onClick={onClearFilters} className="ml-auto py-1 text-[11px] text-[#176b60] underline decoration-[#b4cbbd] underline-offset-4">Clear all</button></div>}
@@ -96,14 +96,18 @@ export default function PaymentRecords({
           : error ? <div role="alert" className="flex flex-col items-center gap-3 px-5 py-10 text-center"><AlertCircle size={26} className="text-rose-400" aria-hidden="true" /><strong className="text-sm font-semibold">Unable to load payments</strong><p className="text-xs! text-[#819587]!">{error.message}</p>{error.status === 401 ? <Link className={button} to="/auth/login">Sign in</Link> : <button type="button" className={button} onClick={onRetry}><RefreshCw size={14} aria-hidden="true" />Try again</button>}</div>
             : !rows.length ? <div className="flex flex-col items-center gap-3 border-t border-[#e8eeea] px-5 py-12 text-center"><span className="grid size-12 place-items-center rounded-2xl bg-[#edf4ef] text-[#7e9e89]"><Inbox size={24} strokeWidth={1.5} aria-hidden="true" /></span><strong className="text-sm font-semibold">No payments found</strong><p className="max-w-sm text-xs! leading-relaxed text-[#819587]!">{filters.length ? "Try a different search or clear your filters." : "Your payment records will appear here as they come in."}</p>{filters.length > 0 && <button type="button" className={button} onClick={onClearFilters}>Clear filters</button>}</div>
               : <>
-                <div className="hidden min-w-0 overflow-x-auto lg:block">
+                <div
+                  className="w-full min-w-0 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#176b60]"
+                  role="region"
+                  aria-label="Payment records table"
+                  tabIndex={0}
+                >
                   <table className="w-full min-w-[1080px] border-collapse text-left text-xs [&_th]:border-y [&_th]:border-[#e8eeea] [&_th]:bg-[#f5f8f6] [&_th]:px-4 [&_th]:py-3 [&_th]:text-[10px] [&_th]:font-medium [&_th]:tracking-wide [&_th]:whitespace-nowrap [&_th]:text-[#819587] [&_th]:uppercase [&_td]:px-4 [&_td]:py-4 [&_td]:align-middle">
                     <caption className="sr-only">Payments with transaction details, booking, amount and status</caption>
                     <thead><tr>{visible.map((key) => <th key={key} scope="col" aria-sort={sort === key ? direction === "asc" ? "ascending" : "descending" : undefined}><button type="button" className="flex items-center gap-1.5 text-left hover:text-[#176b60]" onClick={() => onSort(key)}>{labels[key] || key}<ArrowUpDown size={11} className={sort === key ? "text-[#176b60]" : "text-[#a4b5a9]"} aria-hidden="true" /></button></th>)}<th scope="col">Actions</th></tr></thead>
                     <tbody className="divide-y divide-[#edf2ee]">{rows.map((row) => <tr key={row.id} className="transition-colors hover:bg-[#f8fbf9]">{visible.map((key) => <td key={key}><Cell field={key} row={row} /></td>)}<td>{view(row)}</td></tr>)}</tbody>
                   </table>
                 </div>
-                <div className="grid gap-3 border-t border-[#e8eeea] p-4 lg:hidden">{rows.map((row) => <article key={row.id} className="min-w-0 rounded-xl border border-[#e0e9e3] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><Cell field="name" row={row} />{view(row)}</div><dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#edf2ee] pt-3">{visible.filter((key) => key !== "name").map((key) => <div key={key} className="min-w-0"><dt className="mb-1 text-[10px] text-[#84998b]">{labels[key] || key}</dt><dd><Cell field={key} row={row} /></dd></div>)}</dl></article>)}</div>
               </>}
       </div>
 

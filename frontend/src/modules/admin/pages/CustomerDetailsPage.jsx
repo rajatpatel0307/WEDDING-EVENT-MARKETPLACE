@@ -29,7 +29,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { adminRequest, date, money, number } from "../api";
-import { Badge, Empty, ErrorState, Skeleton } from "../components/AdminTable";
+import { Badge, Empty, ErrorState, Skeleton, mobileRecordTableStyles } from "../components/AdminTable";
 import AdminDialog from "../components/AdminDialog";
 import { useAuth } from "../../../context/AuthContext";
 
@@ -100,6 +100,21 @@ const columns = {
     ["vendor", "Vendor"],
     ["createdAt", "Saved date"],
   ],
+  addresses: [
+    ["type", "Address type"],
+    ["fullName", "Full name"],
+    ["phone", "Phone"],
+    ["line1", "Address line 1"],
+    ["line2", "Address line 2"],
+    ["landmark", "Landmark"],
+    ["city", "City"],
+    ["district", "District"],
+    ["state", "State"],
+    ["postalCode", "Postal code"],
+    ["country", "Country"],
+    ["isDefault", "Default address"],
+    ["createdAt", "Created date"],
+  ],
   messages: [
     ["sender", "Sender"],
     ["vendor", "Conversation with"],
@@ -167,6 +182,7 @@ function Cell({ field, value, row }) {
     return <span className="cd-muted text-[#a3afa7]">—</span>;
   if (["status", "paymentStatus"].includes(field))
     return <Badge>{value}</Badge>;
+  if (field === "isDefault") return value ? "Yes" : "No";
   if (["amount", "budget"].includes(field))
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
@@ -291,8 +307,8 @@ function Records({ id, section, version, compact = false }) {
   }
   return (
     <>
-      {section === "addresses" ? (
-        <div className="cd-address-grid grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(width<=600px)]:grid-cols-[1fr] [@media(600px<width<=1200px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[18px] [padding:0_24px_24px]">
+      {section === "addresses" && (
+        <div className="cd-address-grid hidden md:grid grid-cols-[repeat(3,_minmax(0,_1fr))] [@media(767px<width<=1200px)]:grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[18px] [padding:0_24px_24px]">
           {result.rows.map((row) => (
             <article className="cd-address [border-top-width:1px] [border-top-style:solid] [border-top-color:#e4eae4] [border-right-width:1px] [border-right-style:solid] [border-right-color:#e4eae4] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:#e4eae4] [border-left-width:1px] [border-left-style:solid] [border-left-color:#e4eae4] p-[21px] rounded-[9px] [&_>_div]:flex [&_>_div]:items-center [&_>_div]:gap-[8px] [&_>_div]:text-[#65816e] [&_h3]:text-[13px] [&_h3]:m-[0] [&_h3]:flex-1 [&_small]:text-[#8c9a8f]" key={row.id}>
               <div>
@@ -317,8 +333,14 @@ function Records({ id, section, version, compact = false }) {
             </article>
           ))}
         </div>
-      ) : (
-        <div className="ad-table-wrap w-full min-w-0">
+      )}
+        <div
+          className={`ad-table-wrap w-full min-w-0 ${mobileRecordTableStyles} ${section === "addresses" ? "md:hidden" : ""}`}
+          style={{ "--records-min-width": `${Math.max(720, columns[section].length * 180)}px` }}
+          role="region"
+          aria-label={`Customer ${section === "audit" ? "audit history" : section} table`}
+          tabIndex={0}
+        >
           <table className="ad-table cd-table w-full border-collapse [table-layout:fixed] text-[10px] [@media(width<=1200px)]:text-[9px] text-left [&_th]:[background:#fafbf8] [&_th]:text-[#94a08f] [&_th]:tracking-[0.3px] [&_th]:text-[9px] [&_th]:font-[500] [&_th]:[border-bottom-width:1px] [&_th]:[border-bottom-style:solid] [&_th]:[border-bottom-color:#eaf0e6] [&_th]:[padding:12px_17px] [@media(width<=1200px)]:[&_th]:[padding:12px_10px] [&_th]:[overflow-wrap:anywhere] [&_th_button]:flex [&_th_button]:items-center [&_th_button]:gap-[4px] [&_th_button]:max-w-full [&_th_button]:text-left [&_th_button]:[border-top-width:0] [&_th_button]:[border-top-style:none] [&_th_button]:[border-top-color:currentColor] [&_th_button]:[border-right-width:0] [&_th_button]:[border-right-style:none] [&_th_button]:[border-right-color:currentColor] [&_th_button]:[border-bottom-width:0] [&_th_button]:[border-bottom-style:none] [&_th_button]:[border-bottom-color:currentColor] [&_th_button]:[border-left-width:0] [&_th_button]:[border-left-style:none] [&_th_button]:[border-left-color:currentColor] [&_th_button]:[background:none] [&_th_button]:text-[inherit] [&_th_button]:p-[0] [&_td]:[padding:15px_17px] [@media(width<=767px)]:[&_td]:p-[0] [@media(767px<width<=1200px)]:[&_td]:[padding:12px_10px] [&_td]:[border-bottom-width:1px] [@media(width<=767px)]:[&_td]:[border-bottom-width:0] [&_td]:[border-bottom-style:solid] [@media(width<=767px)]:[&_td]:[border-bottom-style:none] [&_td]:[border-bottom-color:#f0f3ec] [@media(width<=767px)]:[&_td]:[border-bottom-color:currentColor] [&_td]:text-[#758570] [&_td]:[overflow-wrap:anywhere] [&_td]:[vertical-align:top] [&_tbody_tr:last-child_td]:[border-bottom-width:0] [&_tbody_tr:last-child_td]:[border-bottom-style:none] [&_tbody_tr:last-child_td]:[border-bottom-color:currentColor] [&_tbody_tr:hover]:[background:#fcfdf9] [@media(width<=767px)]:[&_thead]:hidden [@media(width<=767px)]:block [@media(width<=767px)]:[&_tbody]:block [@media(width<=767px)]:[&_tbody]:w-full [@media(width<=767px)]:[&_tr]:block [@media(width<=767px)]:[&_tr]:w-full [@media(width<=767px)]:[&_td]:block [@media(width<=767px)]:[&_td]:w-full [@media(width<=767px)]:[&_tbody_tr]:[padding:13px_16px] [@media(width<=767px)]:[&_tbody_tr]:[border-bottom-width:1px] [@media(width<=767px)]:[&_tbody_tr]:[border-bottom-style:solid] [@media(width<=767px)]:[&_tbody_tr]:[border-bottom-color:#e9eee4] [@media(width<=767px)]:[&_tbody_tr]:grid [@media(width<=767px)]:[&_tbody_tr]:grid-cols-[repeat(2,_minmax(0,_1fr))] [@media(width<=767px)]:[&_tbody_tr]:gap-[11px_17px] [@media(width<=767px)]:[&_td]:[border-top-width:0] [@media(width<=767px)]:[&_td]:[border-top-style:none] [@media(width<=767px)]:[&_td]:[border-top-color:currentColor] [@media(width<=767px)]:[&_td]:[border-right-width:0] [@media(width<=767px)]:[&_td]:[border-right-style:none] [@media(width<=767px)]:[&_td]:[border-right-color:currentColor] [@media(width<=767px)]:[&_td]:[border-left-width:0] [@media(width<=767px)]:[&_td]:[border-left-style:none] [@media(width<=767px)]:[&_td]:[border-left-color:currentColor] [@media(width<=767px)]:[&_td]:text-[10px] [@media(width<=767px)]:[&_td]:min-w-0 [@media(width<=767px)]:[&_td:before]:[content:attr(data-label)] [@media(width<=767px)]:[&_td:before]:block [@media(width<=767px)]:[&_td:before]:text-[8px] [@media(width<=767px)]:[&_td:before]:text-[#a1ad96] [@media(width<=767px)]:[&_td:before]:mb-[4px] [@media(width<=767px)]:[&_td:first-child]:col-[1/-1] [@media(width<=767px)]:[&_td:last-child_.ad-row-actions]:ml-[-5px] [&_th]:whitespace-nowrap [&_td]:max-w-[300px] [@media(width<=600px)]:[&_td]:max-w-[none] [@media(width<=600px)]:[&_.cd-long-text]:min-w-0 [@media(width<=600px)]:[&_.cd-long-text]:max-w-[none] [@media(width<=600px)]:[&_.cd-nowrap]:[white-space:normal]">
             <caption className="sr-only">Customer {section} records</caption>
             <thead>
@@ -343,7 +365,6 @@ function Records({ id, section, version, compact = false }) {
             </tbody>
           </table>
         </div>
-      )}
       {!compact && (
         <div className="cd-pagination flex items-center [&_>_div]:flex [&_>_div]:items-center justify-between gap-[15px] [padding:17px_23px] [border-top-width:1px] [border-top-style:solid] [border-top-color:#edf1ed] text-[11px] text-[#839087] [&_>_div]:gap-[12px] [@media(width<=600px)]:flex-col">
           <span>

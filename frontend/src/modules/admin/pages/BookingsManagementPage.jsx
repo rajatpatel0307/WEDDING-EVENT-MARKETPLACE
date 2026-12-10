@@ -445,7 +445,12 @@ export default function BookingsManagementPage() {
           {activeFilters.length > 0 && <button type="button" className={`${button} mt-5`} onClick={() => update({})}>Clear filters</button>}
         </div>}
         {!state.loading && !state.error && rows.length > 0 && <>
-          <div className="hidden overflow-x-auto md:block">
+          <div
+            className="w-full min-w-0 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#176b60]"
+            role="region"
+            aria-label="Bookings records table"
+            tabIndex={0}
+          >
             <table className="w-full min-w-[1050px] border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:border-y [&_th]:border-[#e8eeea] [&_th]:bg-[#f5f8f6] [&_th]:px-4 [&_th]:py-3 [&_th]:text-[10px] [&_th]:font-medium [&_th]:tracking-wider [&_th]:text-[#809187] [&_th]:uppercase [&_td]:px-4 [&_td]:py-4 [&_td]:align-middle">
               <caption className="sr-only">Customer bookings with vendor, event, amount, payment, status, and available actions</caption>
               <thead><tr>{["Booking", "Customer", "Vendor", "Event & schedule", "Amount", "Payment", "Status", "Actions"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
@@ -458,13 +463,6 @@ export default function BookingsManagementPage() {
               </tr>)}</tbody>
             </table>
           </div>
-          <div className="grid gap-3 border-t border-[#e8eeea] p-4 md:hidden">{rows.map((row) => <article key={row.id} className="min-w-0 rounded-xl border border-[#e0e9e3] p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2"><Link className="break-all text-xs font-semibold text-[#176b60]" to={`/admin/bookings/${row.id}`}>{row.number}</Link><strong className="text-sm tabular-nums">{money(row.amount ?? 0)}</strong></div>
-            <div className="mt-4 grid gap-3 min-[480px]:grid-cols-2"><Identity name={row.customer} id={row.customerId} to={`/admin/customers/${row.customerId}`} /><Identity name={row.vendor} id={row.vendorId} to={`/admin/vendors/${row.vendorId}`} /></div>
-            <div className="my-4 rounded-lg bg-[#f6f9f6] p-3"><span className="block text-xs font-medium">{row.event || "Event not specified"}</span><div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#7b8f80]"><span className="flex items-center gap-1.5"><CalendarDays size={12} aria-hidden="true" />{date(row.eventDate)}</span><Link className="text-[#176b60]" to={`/admin/bookings/${row.id}?tab=Items`}>{number(row.services ?? 0)} services</Link></div></div>
-            <dl className="flex flex-wrap gap-x-5 gap-y-3"><div><dt className="mb-1.5 text-[10px] text-[#8a9a90]">Booking status</dt><dd><StatusBadge value={row.status} /></dd></div><div><dt className="mb-1.5 text-[10px] text-[#8a9a90]">Payment</dt><dd><StatusBadge value={row.paymentStatus} /></dd></div></dl>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#edf1ee] pt-3"><span className="text-[10px] text-[#8c9b92]">Created {date(row.createdAt)}</span>{actions(row)}</div>
-          </article>)}</div>
         </>}
       </div>
       {!state.loading && !state.error && data && <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e8eeea] bg-[#fcfdfc] px-4 py-3.5 text-[11px] text-[#829288] sm:px-5">

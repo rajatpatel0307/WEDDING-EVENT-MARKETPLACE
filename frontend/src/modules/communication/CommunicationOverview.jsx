@@ -139,7 +139,7 @@ function Participant({ id, name, role }) {
         {initials}
       </span>
       <div className="min-w-0">
-        <span className="mb-0.5 block [&&]:text-xs [&&]:text-slate-400 lg:hidden">
+        <span className="hidden">
           {customer ? "Customer" : "Vendor"}
         </span>
         <Link
@@ -155,12 +155,18 @@ function Participant({ id, name, role }) {
 
 export function ConversationTable({ rows }) {
   return (
-    <table className="block w-full [&&]:text-left lg:table lg:table-fixed">
+    <div
+      className="w-full min-w-0 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600"
+      role="region"
+      aria-label="Active conversations table"
+      tabIndex={0}
+    >
+    <table className="w-full min-w-[960px] table-fixed [&&]:text-left">
       <caption className="sr-only">
         Customers and vendors in active conversations, most recent activity
         first
       </caption>
-      <thead className="hidden border-y border-slate-100 bg-slate-50/80 lg:table-header-group">
+      <thead className="border-y border-slate-100 bg-slate-50/80">
         <tr>
           {[
             "Customer",
@@ -179,28 +185,28 @@ export function ConversationTable({ rows }) {
           ))}
         </tr>
       </thead>
-      <tbody className="block divide-y divide-slate-100 lg:table-row-group">
+      <tbody className="divide-y divide-slate-100">
         {rows.map((row) => (
           <tr
             key={row.id}
-            className="grid grid-cols-2 gap-x-4 gap-y-5 p-5 transition-colors hover:bg-teal-50/30 sm:p-6 lg:table-row lg:p-0"
+            className="transition-colors hover:bg-teal-50/30"
           >
-            <td className="min-w-0 lg:px-6 lg:py-5">
+            <td className="min-w-0 px-6 py-5">
               <Participant
                 id={row.customerId}
                 name={row.customerName}
                 role="customer"
               />
             </td>
-            <td className="min-w-0 lg:px-6 lg:py-5">
+            <td className="min-w-0 px-6 py-5">
               <Participant
                 id={row.vendorId}
                 name={row.vendorName}
                 role="vendor"
               />
             </td>
-            <td className="col-span-2 min-w-0 lg:px-6 lg:py-5">
-              <span className="mb-1 block [&&]:text-xs [&&]:text-slate-400 lg:hidden">
+            <td className="min-w-0 px-6 py-5">
+              <span className="hidden">
                 Event / booking
               </span>
               <p className="break-words [&&]:text-sm font-medium [&&]:text-slate-700">
@@ -212,8 +218,8 @@ export function ConversationTable({ rows }) {
                 </p>
               )}
             </td>
-            <td className="lg:px-6 lg:py-5">
-              <span className="mb-1 block [&&]:text-xs [&&]:text-slate-400 lg:hidden">
+            <td className="px-6 py-5">
+              <span className="hidden">
                 Messages
               </span>
               <span className="inline-flex items-center gap-1.5 [&&]:text-sm font-medium tabular-nums [&&]:text-slate-600">
@@ -225,8 +231,8 @@ export function ConversationTable({ rows }) {
                 {counts.format(row.messageCount ?? 0)}
               </span>
             </td>
-            <td className="lg:px-6 lg:py-5">
-              <span className="mb-1 block [&&]:text-xs [&&]:text-slate-400 lg:hidden">
+            <td className="px-6 py-5">
+              <span className="hidden">
                 Last activity
               </span>
               <time
@@ -243,6 +249,7 @@ export function ConversationTable({ rows }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 

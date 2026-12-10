@@ -771,13 +771,18 @@ export default function LocationManagement() {
         ) : state.error ? (
           <ErrorState error={state.error} retry={state.retry} />
         ) : filteredLocations.length ? (
-          <div className="min-w-0 overflow-x-auto">
-            <table className="block w-full border-collapse text-left @min-[1000px]:table">
+          <div
+            className="w-full min-w-0 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#176b60]"
+            role="region"
+            aria-label="Location management table"
+            tabIndex={0}
+          >
+            <table className="w-full min-w-[1000px] border-collapse text-left">
               <caption className="sr-only">
                 Registered locations, availability, approved vendors and
                 management actions
               </caption>
-              <thead className="hidden border-y border-[#e1e9e3] bg-[#f5f8f5] @min-[1000px]:table-header-group">
+              <thead className="border-y border-[#e1e9e3] bg-[#f5f8f5]">
                 <tr>
                   {[
                     "Location",
@@ -796,15 +801,15 @@ export default function LocationManagement() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="block @min-[1000px]:table-row-group">
+              <tbody>
                 {filteredLocations.map((location) => {
                   const visible = isCustomerVisible(location);
                   return (
                     <tr
                       key={location.id}
-                      className={`grid grid-cols-2 gap-4 border-t border-[#e5ece7] p-5 transition-colors @min-[1000px]:table-row @min-[1000px]:p-0 ${editing === location.id ? "bg-[#edf7f1]" : "hover:bg-[#fafcf9]"}`}
+                      className={`border-t border-[#e5ece7] transition-colors ${editing === location.id ? "bg-[#edf7f1]" : "hover:bg-[#fafcf9]"}`}
                     >
-                      <td className="col-span-2 min-w-0 @min-[1000px]:px-5 @min-[1000px]:py-5 @min-[1000px]:pl-6">
+                      <td className="min-w-0 px-5 py-5 pl-6">
                         <div className="flex items-center gap-3">
                           <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#e0e9df] bg-[#f4f7f1] text-[#6d8864]">
                             <MapPin size={19} aria-hidden="true" />
@@ -824,8 +829,8 @@ export default function LocationManagement() {
                           </div>
                         </div>
                       </td>
-                      <td className="min-w-0 @min-[1000px]:px-5 @min-[1000px]:py-5">
-                        <span className="mb-1.5 block text-xs text-[#61776a] @min-[1000px]:hidden">
+                      <td className="min-w-0 px-5 py-5">
+                        <span className="hidden">
                           Status
                         </span>
                         <span
@@ -838,8 +843,8 @@ export default function LocationManagement() {
                           {location.active ? "Active" : "Inactive"}
                         </span>
                       </td>
-                      <td className="min-w-0 @min-[1000px]:px-5 @min-[1000px]:py-5">
-                        <span className="mb-1.5 block text-xs text-[#61776a] @min-[1000px]:hidden">
+                      <td className="min-w-0 px-5 py-5">
+                        <span className="hidden">
                           Approved vendors
                         </span>
                         <span className="inline-flex items-center gap-2 text-sm whitespace-nowrap text-[#526e5b]">
@@ -856,8 +861,8 @@ export default function LocationManagement() {
                           </span>
                         </span>
                       </td>
-                      <td className="col-span-2 @min-[1000px]:px-5 @min-[1000px]:py-5">
-                        <span className="mb-1.5 block text-xs text-[#61776a] @min-[1000px]:hidden">
+                      <td className="px-5 py-5">
+                        <span className="hidden">
                           Customer visibility
                         </span>
                         <span
@@ -883,7 +888,7 @@ export default function LocationManagement() {
                               : "Hidden from customers"}
                         </span>
                       </td>
-                      <td className="col-span-2 border-t border-[#e5ece7] pt-4 @min-[1000px]:w-px @min-[1000px]:border-0 @min-[1000px]:px-5 @min-[1000px]:py-5 @min-[1000px]:pr-6">
+                      <td className="w-px border-0 px-5 py-5 pr-6">
                         <div
                           className="inline-flex items-center gap-2"
                           role="group"

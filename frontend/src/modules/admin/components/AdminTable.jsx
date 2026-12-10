@@ -24,6 +24,15 @@ const categoryImage = (row) => row?.image || categoryImages[row?.name] || catego
 const label = (key) =>
   columnLabels[key] || String(key).replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 
+// Opt record tables into columns on mobile instead of stacked cards.
+export const mobileRecordTableStyles = [
+  "overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#70a99b]",
+  "max-md:[&_.ad-table]:table! max-md:[&_.ad-table]:min-w-[var(--records-min-width)] max-md:[&_.ad-table]:text-xs!",
+  "max-md:[&_thead]:table-header-group! max-md:[&_tbody]:table-row-group! max-md:[&_tr]:table-row! max-md:[&_tr]:w-auto! max-md:[&_tbody_tr]:p-0!",
+  "max-md:[&_th]:text-[11px]! max-md:[&_td]:table-cell! max-md:[&_td]:w-auto! max-md:[&_td]:px-3! max-md:[&_td]:py-3! max-md:[&_td]:text-xs!",
+  "max-md:[&_td]:border-b! max-md:[&_td]:border-solid! max-md:[&_td]:border-[#f0f3ec]! max-md:[&_td::before]:hidden!",
+].join(" ");
+
 // These values match the status query strings used in admin navigation.
 const bookingStatusTabs = [
   ["", "All Bookings"],
@@ -192,6 +201,16 @@ export default function AdminTable({
   const navigate = useNavigate();
   const [urlParams, setUrlParams] = useSearchParams();
   const isBookings = resource === "bookings" && !compact;
+  const mobileTableName = {
+    customers: "Customer",
+    vendors: "Vendor",
+    wishlists: "Wishlist",
+    "customer-addresses": "Customer address",
+    "vendor-locations": "Vendor location",
+    "service-locations": "Service coverage",
+    "audit-logs": "Audit log",
+  }[resource];
+  const mobileTable = Boolean(mobileTableName) && !compact;
   const bookingStatusFromUrl = isBookings ? urlParams.get("status") || "" : "";
 
   const [q, setQ] = useState(initialQuery);
@@ -560,13 +579,13 @@ export default function AdminTable({
           {toolbarActions}
         </VendorFilters>
       ) : (
-      <div className="ad-table-toolbar flex items-center justify-between gap-[12px] [@media(width<=767px)]:gap-[10px] [padding:15px_20px] [@media(width<=767px)]:[padding:12px_15px] [border-top-width:1px] [border-top-style:solid] [border-top-color:#f1f4ef] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:#eef2ed] flex-wrap [@media(width<=767px)]:[&_>_.ad-search]:flex-1">
+      <div className="ad-table-toolbar max-md:flex-col max-md:items-stretch max-md:gap-3! max-md:[&>_.ad-search]:w-full max-md:[&>_.ad-search]:min-w-0 max-md:[&>_.ad-search]:min-h-10 max-md:[&>_.ad-search_input]:w-full! max-md:[&>_.ad-search_input]:text-[12px]! max-md:[&>_.ad-search_svg]:shrink-0 flex items-center justify-between gap-[12px] [@media(width<=767px)]:gap-[10px] [padding:15px_20px] [@media(width<=767px)]:[padding:12px_15px] [border-top-width:1px] [border-top-style:solid] [border-top-color:#f1f4ef] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:#eef2ed] flex-wrap [@media(width<=767px)]:[&_>_.ad-search]:flex-1">
         <label className="ad-search flex items-center gap-[7px] min-w-[120px] [border-top-width:1px] [border-top-style:solid] [border-top-color:#e5ebe3] [border-right-width:1px] [border-right-style:solid] [border-right-color:#e5ebe3] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:#e5ebe3] [border-left-width:1px] [border-left-style:solid] [border-left-color:#e5ebe3] rounded-[7px] [background:#fff] text-[#99a699] [padding:0_9px] max-w-full [&_input]:[border-top-width:0] [&_input]:[border-top-style:none] [&_input]:[border-top-color:currentColor] [&_input]:[border-right-width:0] [&_input]:[border-right-style:none] [&_input]:[border-right-color:currentColor] [&_input]:[border-bottom-width:0] [&_input]:[border-bottom-style:none] [&_input]:[border-bottom-color:currentColor] [&_input]:[border-left-width:0] [&_input]:[border-left-style:none] [&_input]:[border-left-color:currentColor] [&_input]:[padding:8px_0] [&_input]:[outline:0] [&_input]:[background:none] [&_input]:text-[10px] [&_input]:w-[180px] [&_input]:max-w-full [&_input:focus]:[outline:0] [&_input:focus]:[border-top-width:0] [&_input:focus]:[border-top-style:none] [&_input:focus]:[border-top-color:currentColor] [&_input:focus]:[border-right-width:0] [&_input:focus]:[border-right-style:none] [&_input:focus]:[border-right-color:currentColor] [&_input:focus]:[border-bottom-width:0] [&_input:focus]:[border-bottom-style:none] [&_input:focus]:[border-bottom-color:currentColor] [&_input:focus]:[border-left-width:0] [&_input:focus]:[border-left-style:none] [&_input:focus]:[border-left-color:currentColor]">
           <Search size={17} />
           <input aria-label="Search records" placeholder="Search records…"
             value={q} onChange={(event) => setQ(event.target.value)} />
         </label>
-        <div className="ad-table-filters flex items-center gap-[8px] [@media(width<=767px)]:gap-[6px] flex-wrap [&_select]:text-[10px] [&_select]:[padding:7px_9px] [@media(width<=767px)]:w-full [@media(width<=767px)]:[&_>_.ad-button]:[padding:7px_9px] [@media(width<=767px)]:[&_>_.ad-button]:text-[9px] [@media(width<=767px)]:[&_.ad-columns_>_.ad-button]:[padding:7px_9px] [@media(width<=767px)]:[&_.ad-columns_>_.ad-button]:text-[9px]">
+        <div className="ad-table-filters max-md:grid! max-md:grid-cols-2 max-md:items-end max-md:gap-3! max-md:[&_select]:min-h-10 max-md:[&_select]:w-full! max-md:[&_select]:min-w-0 max-md:[&_select]:text-[12px]! flex items-center gap-[8px] [@media(width<=767px)]:gap-[6px] flex-wrap [&_select]:text-[10px] [&_select]:[padding:7px_9px] [@media(width<=767px)]:w-full [@media(width<=767px)]:[&_>_.ad-button]:[padding:7px_9px] [@media(width<=767px)]:[&_>_.ad-button]:text-[9px] [@media(width<=767px)]:[&_.ad-columns_>_.ad-button]:[padding:7px_9px] [@media(width<=767px)]:[&_.ad-columns_>_.ad-button]:text-[9px]">
           {["vendors", "sub-categories", "commission"].includes(resource) && !compact && (
             <RecordPicker resource="categories" name="filterCategory" required={false}
               onChange={(value) => { setCategory(value); setPage(1); }} />
@@ -594,17 +613,21 @@ export default function AdminTable({
           )}
           {!compact && (
             <>
-              <label className="ad-date-filter flex items-center gap-[5px] text-[9px] text-[#95a18f] [&_input]:text-[9px] [&_input]:[padding:7px_5px] [&_input]:max-w-[115px] [@media(width<=767px)]:[&_input]:max-w-[108px]">
+              <div className="ad-date-range flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-2 max-md:grid max-md:grid-cols-2 max-md:gap-3">
+              <label className="ad-date-filter min-w-0 max-md:flex-col max-md:items-stretch max-md:text-[11px] max-md:[&_input]:min-h-10 max-md:[&_input]:w-full! max-md:[&_input]:max-w-none! max-md:[&_input]:text-[11px]! flex items-center gap-[5px] text-[9px] text-[#95a18f] [&_input]:text-[9px] [&_input]:[padding:7px_5px] [&_input]:max-w-[115px] [@media(width<=767px)]:[&_input]:max-w-[108px]">
                 <span>From</span>
                 <input aria-label="Created from" type="date" value={from} max={to || undefined}
                   onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
               </label>
-              <label className="ad-date-filter flex items-center gap-[5px] text-[9px] text-[#95a18f] [&_input]:text-[9px] [&_input]:[padding:7px_5px] [&_input]:max-w-[115px] [@media(width<=767px)]:[&_input]:max-w-[108px]">
+              <label className="ad-date-filter min-w-0 max-md:flex-col max-md:items-stretch max-md:text-[11px] max-md:[&_input]:min-h-10 max-md:[&_input]:w-full! max-md:[&_input]:max-w-none! max-md:[&_input]:text-[11px]! flex items-center gap-[5px] text-[9px] text-[#95a18f] [&_input]:text-[9px] [&_input]:[padding:7px_5px] [&_input]:max-w-[115px] [@media(width<=767px)]:[&_input]:max-w-[108px]">
                 <span>To</span>
                 <input aria-label="Created until" type="date" value={to} min={from || undefined}
                   onChange={(event) => { setTo(event.target.value); setPage(1); }} />
               </label>
-              {toolbarActions}
+              </div>
+              <div className="ad-toolbar-actions flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-2 max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:[&_.ad-button]:min-h-10 max-md:[&_.ad-button]:w-full max-md:[&_.ad-button]:text-[12px]! max-md:[&_.ad-button_svg]:shrink-0 max-md:[&_.ad-columns]:min-w-0 max-md:[&_.ad-column-menu]:left-0 max-md:[&_.ad-column-menu]:right-auto max-md:[&_.ad-column-menu]:max-w-[calc(100vw_-_64px)]">
+                {toolbarActions}
+              </div>
             </>
           )}
         </div>
@@ -618,12 +641,18 @@ export default function AdminTable({
       ) : rows.length === 0 ? (
         <Empty />
       ) : (
-        <div className="ad-table-wrap w-full min-w-0">
+        <div
+          className={`ad-table-wrap w-full min-w-0 ${mobileTable ? mobileRecordTableStyles : ""}`}
+          style={mobileTable ? { "--records-min-width": `${Math.max(720, (cols.length + 1) * 140)}px` } : undefined}
+          role={mobileTable ? "region" : undefined}
+          aria-label={mobileTable ? `${mobileTableName} records table` : undefined}
+          tabIndex={mobileTable ? 0 : undefined}
+        >
           <table className="ad-table w-full border-collapse [table-layout:fixed] text-[10px] [@media(width<=1200px)]:text-[9px] text-left [&_th]:[background:#fafbf8] [&_th]:text-[#94a08f] [&_th]:tracking-[0.3px] [&_th]:text-[9px] [&_th]:font-[500] [&_th]:[border-bottom-width:1px] [&_th]:[border-bottom-style:solid] [&_th]:[border-bottom-color:#eaf0e6] [&_th]:[padding:12px_17px] [@media(width<=1200px)]:[&_th]:[padding:12px_10px] [&_th]:[overflow-wrap:anywhere] [&_th_button]:flex [&_th_button]:items-center [&_th_button]:gap-[4px] [&_th_button]:max-w-full [&_th_button]:text-left [&_th_button]:[border-top-width:0] [&_th_button]:[border-top-style:none] [&_th_button]:[border-top-color:currentColor] [&_th_button]:[border-right-width:0] [&_th_button]:[border-right-style:none] [&_th_button]:[border-right-color:currentColor] [&_th_button]:[border-bottom-width:0] [&_th_button]:[border-bottom-style:none] [&_th_button]:[border-bottom-color:currentColor] [&_th_button]:[border-left-width:0] [&_th_button]:[border-left-style:none] [&_th_button]:[border-left-color:currentColor] [&_th_button]:[background:none] [&_th_button]:text-[inherit] [&_th_button]:p-[0] [&_td]:[padding:15px_17px] [@media(width<=767px)]:[&_td]:p-[0] [@media(767px<width<=1200px)]:[&_td]:[padding:12px_10px] [&_td]:[border-bottom-width:1px] [@media(width<=767px)]:[&_td]:[border-bottom-width:0] [&_td]:[border-bottom-style:solid] [@media(width<=767px)]:[&_td]:[border-bottom-style:none] [&_td]:[border-bottom-color:#f0f3ec] [@media(width<=767px)]:[&_td]:[border-bottom-color:currentColor] [&_td]:text-[#758570] [&_td]:[overflow-wrap:anywhere] [&_td]:[vertical-align:middle] [&_tbody_tr:last-child_td]:[border-bottom-width:0] [&_tbody_tr:last-child_td]:[border-bottom-style:none] [&_tbody_tr:last-child_td]:[border-bottom-color:currentColor] [&_tbody_tr:hover]:[background:#fcfdf9] [@media(width<=767px)]:[&_thead]:hidden [@media(width<=767px)]:block [@media(width<=767px)]:[&_tbody]:block [@media(width<=767px)]:[&_tbody]:w-full [@media(width<=767px)]:[&_tr]:block [@media(width<=767px)]:[&_tr]:w-full [@media(width<=767px)]:[&_td]:block [@media(width<=767px)]:[&_td]:w-full [@media(width<=767px)]:[&_tbody_tr]:[padding:13px_16px] [@media(width<=767px)]:[&_tbody_tr]:[border-bottom-width:1px] [@media(width<=767px)]:[&_tbody_tr]:[border-bottom-style:solid] [@media(width<=767px)]:[&_tbody_tr]:[border-bottom-color:#e9eee4] [@media(width<=767px)]:[&_tbody_tr]:grid [@media(width<=767px)]:[&_tbody_tr]:grid-cols-[repeat(2,_minmax(0,_1fr))] [@media(width<=767px)]:[&_tbody_tr]:gap-[11px_17px] [@media(width<=767px)]:[&_td]:[border-top-width:0] [@media(width<=767px)]:[&_td]:[border-top-style:none] [@media(width<=767px)]:[&_td]:[border-top-color:currentColor] [@media(width<=767px)]:[&_td]:[border-right-width:0] [@media(width<=767px)]:[&_td]:[border-right-style:none] [@media(width<=767px)]:[&_td]:[border-right-color:currentColor] [@media(width<=767px)]:[&_td]:[border-left-width:0] [@media(width<=767px)]:[&_td]:[border-left-style:none] [@media(width<=767px)]:[&_td]:[border-left-color:currentColor] [@media(width<=767px)]:[&_td]:text-[10px] [@media(width<=767px)]:[&_td]:min-w-0 [@media(width<=767px)]:[&_td:before]:[content:attr(data-label)] [@media(width<=767px)]:[&_td:before]:block [@media(width<=767px)]:[&_td:before]:text-[8px] [@media(width<=767px)]:[&_td:before]:text-[#a1ad96] [@media(width<=767px)]:[&_td:before]:mb-[4px] [@media(width<=767px)]:[&_td:first-child]:col-[1/-1] [@media(width<=767px)]:[&_td:last-child_.ad-row-actions]:ml-[-5px]">
             <thead>
               <tr>
                 {cols.map((key) => (
-                  <th key={key}>
+                  <th key={key} scope="col">
                     <button type="button" onClick={() => {
                       setSort(key);
                       setDirection(sort === key && direction === "asc" ? "desc" : "asc");
@@ -634,7 +663,7 @@ export default function AdminTable({
                     </button>
                   </th>
                 ))}
-                <th>Actions</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
