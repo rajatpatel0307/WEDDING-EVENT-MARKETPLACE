@@ -6,7 +6,7 @@ import MarketplaceCard from "../common/MarketplaceCard";
 import PackageCard from "../common/PackageCard";
 import Testimonials from "./Testimonials";
 import { HomeSectionHeader, HomeSectionLink, HomeListingGrid } from "./HomeSection";
-import { VENDORS } from "../../services/public";
+import { HOME_CARD_LIMIT, VENDORS } from "../../services/public";
 import { useSelectedLocation } from "../../modules/marketplace/location-selection";
 
 function TopVendors({ items, loading, retry, categories = [] }) {
@@ -17,7 +17,7 @@ function TopVendors({ items, loading, retry, categories = [] }) {
   ];
   const [category, setCategory] = useState(null);
   const filtered = useQuery(VENDORS, {
-    variables: { category, city: city || null },
+    variables: { category, city: city || null, limit: HOME_CARD_LIMIT },
     skip: !category,
     fetchPolicy: "network-only",
     errorPolicy: "all",
@@ -35,9 +35,6 @@ function TopVendors({ items, loading, retry, categories = [] }) {
             </>
           }
           description="The creatives, the detail lovers, the memory makers. Meet approved wedding professionals and find your perfect fit."
-          link="/vendors"
-          linkText="Meet all vendors"
-          linkClassName="max-md:hidden"
         />
         <div
           className="mb-6 flex flex-nowrap gap-2 overflow-x-auto overscroll-x-contain px-1 py-1.5 sm:mb-8"
@@ -57,8 +54,8 @@ function TopVendors({ items, loading, retry, categories = [] }) {
           ))}
         </div>
         {vendors?.length ? (
-          <HomeListingGrid mobileSlider label="Wedding vendors" key={category || "all"}>
-            {vendors.slice(0, 6).map((item) => (
+          <HomeListingGrid horizontalSlider label="Wedding vendors" key={category || "all"}>
+            {vendors.slice(0, HOME_CARD_LIMIT).map((item) => (
               <MarketplaceCard key={item.id} item={item} />
             ))}
           </HomeListingGrid>
@@ -76,8 +73,10 @@ function TopVendors({ items, loading, retry, categories = [] }) {
             empty="Your dream team is taking shape."
           />
         )}
-        <div className="mt-5 flex justify-center md:hidden">
-          <HomeSectionLink to="/vendors">Meet all vendors</HomeSectionLink>
+        <div className="mt-5 flex justify-center">
+          <HomeSectionLink to={category ? `/vendors?category=${encodeURIComponent(category)}` : "/vendors"}>
+            View more vendors
+          </HomeSectionLink>
         </div>
       </div>
     </section>
@@ -112,13 +111,10 @@ export default function HomeCollections({ data, loading, retry, part }) {
           </>
         }
         description="Discover services brought together by our vendors. Explore the details and find a package that suits your celebration."
-        link="/packages"
-        linkText="Explore packages"
-        linkClassName="max-md:hidden"
       />
       {data?.featuredPackages?.length ? (
-        <HomeListingGrid mobileSlider label="Featured packages">
-          {data.featuredPackages.map((item) => (
+        <HomeListingGrid horizontalSlider label="Featured packages">
+          {data.featuredPackages.slice(0, HOME_CARD_LIMIT).map((item) => (
             <PackageCard key={item.id} item={item} />
           ))}
         </HomeListingGrid>
@@ -130,8 +126,8 @@ export default function HomeCollections({ data, loading, retry, part }) {
           empty="Thoughtful packages are being prepared."
         />
       )}
-      <div className="mt-5 flex justify-center md:hidden">
-        <HomeSectionLink to="/packages">Explore packages</HomeSectionLink>
+      <div className="mt-5 flex justify-center">
+        <HomeSectionLink to="/packages">View more packages</HomeSectionLink>
       </div>
       <div className="mt-6 flex items-start justify-center gap-2.5 rounded-xl border border-[#e8ddd1] bg-[#f2ebe2] px-5 py-4 text-[11px] leading-relaxed text-[#826b60] sm:items-center">
         <Sparkles

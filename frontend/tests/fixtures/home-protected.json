@@ -35,7 +35,7 @@
   "src/components/common/SocialIcons.jsx": "a822a5f82391ada49415ac504c2a165732a216902d890c03d559e10c5b00eb1d",
   "src/components/home/categoryImages.js": "4e5d93b4b7224b1129679df092243a22fa235f95722ba4fe1c292ab3855ff8e7",
   "src/components/home/Hero.jsx": "a62a761de62e19f7f5a17d365be96d7e8b1aea3d2e3dcf1422b34a6a26ef7d7c",
-  "src/components/home/HomeCollections.jsx": "1a21cebc1d4cb0bb7ec66d664b66836d5ed5ded8960d50619a4ba95f4b4e5cd6",
+  "src/components/home/HomeCollections.jsx": "050b3b113b25fc91a3449c28e9b87cff29cd0d91179742e079dd041b1e293a6c",
   "src/components/home/HomeCTA.jsx": "506cb3ee4e2b469b962f953a98d434640b174751724f18854c7a93162212bc56",
   "src/components/home/HowItWorks.jsx": "03c273d7b55cb0e09cdc65cbb149fd0b25ed96d1dc80ca76f4d4cedd0d9880de",
   "src/components/home/ServiceCategories.jsx": "f19fbbf6284856aed80d1557abf0d1bfe14ee17b3176153fb79ca38c95cdb2b5",
@@ -55,7 +55,7 @@
   "src/components/layout/ServicesMegaMenu.jsx": "0145de1822119f642e1bfcda9fff5bd0d9e16866e5a537ef4b48bf2ee0257a94",
   "src/components/layout/Sidebar.jsx": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/context/AuthContext.jsx": "1f003e2be2a8bfc75420d2d8890fd05c00958a731d6a0a30dca71eaaa083d071",
-  "src/modules/public/pages/HomePage.jsx": "5d9f7281a5f13a0f675ee15ac7be3cb1478049938a6a460ffe19dca05684c590",
-  "src/services/public.js": "969a275996106232647f2deddda0d0ec8dd9d94e9057f7f6344913c60e4f8ba8",
+  "src/modules/public/pages/HomePage.jsx": "284626f7ed700f223b75c743abeb2fd420c18a0202dbdfcf3fd89d0e9d1ff8d3",
+  "src/services/public.js": "8f8a1b2fb372918841780aa58ee7ca0844c2041cc2807c14aa161edad75199db",
   "src/tailwind.css": "40d06b74e4f476ff42b2542c7aee0b0a35b75aab3055f232c4e24239d344c8cc"
 }

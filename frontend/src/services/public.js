@@ -56,11 +56,12 @@ export const TERMS = gql`
 `;
 const card =
   "id name description category location image rating reviewCount startingPrice pricingType capacity verified featured vendorId vendorName";
+export const HOME_CARD_LIMIT = 20;
 export const HOME = gql`query HomePage($city: String) {
   popularServices { id name description icon image }
-  featuredVenues(limit: 4, city: $city) { ${card} }
-  featuredVendors(limit: 6, city: $city) { ${card} }
-  featuredPackages(limit: 4, city: $city) { id name description price image location vendorName items }
+  featuredVenues(limit: ${HOME_CARD_LIMIT}, city: $city) { ${card} }
+  featuredVendors(limit: ${HOME_CARD_LIMIT}, city: $city) { ${card} }
+  featuredPackages(limit: ${HOME_CARD_LIMIT}, city: $city) { id name description price image location vendorName items }
   testimonials { id customerName location rating review weddingDate }
   activeOffers(city: $city) { id name description discountType discountValue endDate }
 }`;
@@ -75,7 +76,7 @@ export const STATS = gql`
   }
 `;
 export const VENUES = gql`query PublicVenues($city: String, $q: String, $id: ID) { featuredVenues(city: $city, q: $q, id: $id, limit: 24) { ${card} } }`;
-export const VENDORS = gql`query PublicVendors($category: String, $city: String, $q: String, $id: ID) { featuredVendors(category: $category, city: $city, q: $q, id: $id, limit: 24) { ${card} } }`;
+export const VENDORS = gql`query PublicVendors($category: String, $city: String, $q: String, $id: ID, $limit: Int = 24) { featuredVendors(category: $category, city: $city, q: $q, id: $id, limit: $limit) { ${card} } }`;
 export const PACKAGES = gql`
   query PublicPackages($city: String, $q: String, $id: ID) {
     featuredPackages(city: $city, q: $q, id: $id, limit: 24) {

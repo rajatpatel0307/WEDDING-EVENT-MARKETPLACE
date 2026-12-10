@@ -2,7 +2,7 @@ import { useQuery } from "@apollo/client/react";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Tag } from "lucide-react";
-import { HOME } from "../../../services/public";
+import { HOME, HOME_CARD_LIMIT } from "../../../services/public";
 import { useSelectedLocation } from "../../marketplace/location-selection";
 import PageMeta from "../../../components/common/PageMeta";
 import Hero from "../../../components/home/Hero";
@@ -51,13 +51,10 @@ export default function HomePage() {
           eyebrow="EVERY LOVE STORY DESERVES A BEAUTIFUL SETTING"
           title={<>Somewhere special. <em>Something unforgettable.</em></>}
           description="An intimate garden, a grand ballroom, a little magic under the stars. Find a place that feels like your story."
-          link="/venues"
-          linkText="Discover venues"
-          linkClassName="max-md:hidden"
         />
         {data?.featuredVenues?.length ? (
-          <HomeListingGrid mobileSlider label="Featured venues">
-            {data.featuredVenues.map((item) => (
+          <HomeListingGrid horizontalSlider label="Featured venues">
+            {data.featuredVenues.slice(0, HOME_CARD_LIMIT).map((item) => (
               <MarketplaceCard key={item.id} item={item} kind="venues" />
             ))}
           </HomeListingGrid>
@@ -69,8 +66,8 @@ export default function HomePage() {
             empty="Beautiful spaces are on their way."
           />
         )}
-        <div className="mt-5 flex justify-center md:hidden">
-          <HomeSectionLink to="/venues">Discover venues</HomeSectionLink>
+        <div className="mt-5 flex justify-center">
+          <HomeSectionLink to="/venues">View more venues</HomeSectionLink>
         </div>
       </section>
       <Suspense fallback={<CollectionState loading />}>

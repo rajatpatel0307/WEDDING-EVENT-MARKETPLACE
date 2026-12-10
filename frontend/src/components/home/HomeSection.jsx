@@ -1,4 +1,5 @@
-import { ArrowUpRight } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export function HomeSectionLink({ to, children, className = "" }) {
@@ -48,11 +49,42 @@ export function HomeSectionHeader({
 }
 
 // Keep these refinements on the home page; listing pages reuse the same cards.
-export function HomeListingGrid({ children, mobileSlider = false, label }) {
-  const layout = mobileSlider
-    ? "grid auto-cols-[calc((100%_-_0.75rem)/2)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-smooth px-1 pt-1 pb-4 motion-reduce:scroll-auto md:auto-cols-auto md:grid-flow-row md:grid-cols-2 md:gap-6 md:overflow-visible md:p-0 lg:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0 [&>*]:snap-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-brand"
+export function HomeListingGrid({ children, horizontalSlider = false, label }) {
+  const scrollRef = useRef(null);
+  const scrollId = useId();
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    if (!horizontalSlider) return;
+    const element = scrollRef.current;
+    const update = () => {
+      const left = element.scrollLeft > 2;
+      const right = element.scrollLeft + element.clientWidth < element.scrollWidth - 2;
+      setCanScroll((previous) =>
+        previous.left === left && previous.right === right ? previous : { left, right },
+      );
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    element.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", update);
+    };
+  }, [horizontalSlider, children]);
+
+  const scroll = (direction) => {
+    const element = scrollRef.current;
+    element.scrollBy({
+      left: direction * element.clientWidth,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  };
+  const arrowClassName = "absolute top-1/2 z-10 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#eee5dd] bg-white text-[#443a3c] shadow-[0_4px_16px_#443a3c20] transition-colors hover:bg-[#f5eeea] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-brand disabled:cursor-default disabled:text-[#c9bebc] disabled:shadow-none";
+  const layout = horizontalSlider
+    ? "grid min-w-0 max-w-full auto-cols-[calc((100%_-_0.75rem)/2)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-smooth px-1 pt-1 pb-4 [scrollbar-width:thin] [scrollbar-color:#b98e95_#eee5dd] motion-reduce:scroll-auto md:auto-cols-[calc((100%_-_1.5rem)/2)] md:gap-6 lg:auto-cols-[calc((100%_-_3rem)/3)] xl:auto-cols-[calc((100%_-_4.5rem)/4)] [&>*]:min-w-0 [&>*]:snap-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-brand"
     : "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
-  const compactCards = mobileSlider
+  const compactCards = horizontalSlider
     ? [
         "max-md:items-stretch max-md:[&_.mp-listing-card]:h-full max-md:[&_.mp-package-card]:h-full max-md:[&_.mp-listing-card]:rounded-xl max-md:[&_.mp-package-card]:rounded-xl",
         "max-md:[&_.mp-listing-image]:aspect-[1.8]! max-md:[&_.mp-listing-image]:shrink-0 max-md:[&_.mp-package-card_>img]:h-auto! max-md:[&_.mp-package-card_>img]:aspect-[1.8] max-md:[&_.mp-package-icon]:h-auto max-md:[&_.mp-package-icon]:aspect-[1.8]",
@@ -68,14 +100,42 @@ export function HomeListingGrid({ children, mobileSlider = false, label }) {
         "max-md:[&_.mp-package-content_>a]:gap-1 max-md:[&_.mp-package-content_>a]:px-1.5 max-md:[&_.mp-package-content_>a]:py-2 max-md:[&_.mp-package-content_>a]:text-[11px]! max-md:[&_.mp-package-content_>a_svg]:size-3 max-md:[&_.mp-package-content_>a_svg]:shrink-0",
       ].join(" ")
     : "";
-  return (
+  const cards = (
     <div
-      role={mobileSlider ? "region" : undefined}
-      aria-label={mobileSlider ? label : undefined}
-      tabIndex={mobileSlider ? 0 : undefined}
+      ref={scrollRef}
+      id={scrollId}
+      role={horizontalSlider ? "region" : undefined}
+      aria-label={horizontalSlider ? label : undefined}
+      tabIndex={horizontalSlider ? 0 : undefined}
       className={`${layout} ${compactCards} [&_.mp-listing-card]:flex [&_.mp-listing-card]:h-full [&_.mp-listing-card]:flex-col [&_.mp-listing-card]:rounded-2xl [&_.mp-listing-card]:border-[#e9dfd7] [&_.mp-listing-card]:bg-white [&_.mp-listing-card]:shadow-[0_4px_20px_#56373e04] [&_.mp-listing-image]:aspect-[1.45] [&_.mp-listing-image_img]:h-full [&_.mp-listing-image_img]:w-full [&_.mp-listing-image_img]:object-cover [&_.mp-listing-content]:flex [&_.mp-listing-content]:flex-1 [&_.mp-listing-content]:flex-col [&_.mp-listing-content]:p-5 [&_.mp-listing-content_h3]:my-2 [&_.mp-listing-content_h3]:text-[22px]! [&_.mp-card-location]:flex [&_.mp-card-location]:items-center [&_.mp-card-location]:gap-1.5 [&_.mp-card-location]:text-[11px]! [&_.mp-card-facts]:my-4 [&_.mp-card-facts_>span]:inline-flex [&_.mp-card-facts_>span]:items-center [&_.mp-card-facts_>span]:gap-1 [&_.mp-card-bottom]:mt-auto [&_.mp-card-bottom_>div_>small]:block [&_.mp-card-bottom_>a]:grid [&_.mp-card-bottom_>a]:size-10 [&_.mp-card-bottom_>a]:place-items-center [&_.mp-card-bottom_>a]:rounded-full [&_.mp-card-bottom_>a]:bg-[#f5eeea] [&_.mp-card-bottom_>a]:text-rose-brand [&_.mp-card-bottom_>a:hover]:bg-[#eadbd5] [&_.mp-package-card]:flex [&_.mp-package-card]:h-full [&_.mp-package-card]:flex-col [&_.mp-package-card]:overflow-hidden [&_.mp-package-card]:rounded-2xl [&_.mp-package-card]:bg-white [&_.mp-package-card_>img]:h-[140px]! [&_.mp-package-card_>img]:shrink-0 [&_.mp-package-card_>img]:w-full [&_.mp-package-card_>img]:object-cover [&_.mp-package-content]:flex [&_.mp-package-content]:flex-1 [&_.mp-package-content]:flex-col [&_.mp-package-content]:p-4! [&_.mp-package-content_h3]:my-2! [&_.mp-package-content_h3]:text-[22px]! [&_.mp-package-content_>p]:my-2! [&_.mp-package-content_ul]:my-3! [&_.mp-package-content_ul]:pb-0! [&_.mp-package-content_ul]:space-y-2 [&_.mp-package-content_ul]:border-t [&_.mp-package-content_ul]:border-[#eee5dd] [&_.mp-package-content_ul]:pt-3! [&_.mp-package-content_li]:flex [&_.mp-package-content_li]:items-start [&_.mp-package-content_li]:gap-2 [&_.mp-package-content_li]:text-xs [&_.mp-package-content_li_svg]:mt-0.5 [&_.mp-package-content_li_svg]:shrink-0 [&_.mp-package-content_>a]:mt-auto [&_.mp-package-content_>a]:w-full [&_.mp-package-content_>a]:rounded-full [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-rose-brand`}
     >
       {children}
+    </div>
+  );
+  if (!horizontalSlider) return cards;
+  return (
+    <div className="relative min-w-0">
+      {cards}
+      <button
+        type="button"
+        aria-label={`Scroll ${label || "cards"} left`}
+        aria-controls={scrollId}
+        disabled={!canScroll.left}
+        onClick={() => scroll(-1)}
+        className={`${arrowClassName} -left-4 sm:-left-5`}
+      >
+        <ChevronLeft size={20} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        aria-label={`Scroll ${label || "cards"} right`}
+        aria-controls={scrollId}
+        disabled={!canScroll.right}
+        onClick={() => scroll(1)}
+        className={`${arrowClassName} -right-4 sm:-right-5`}
+      >
+        <ChevronRight size={20} aria-hidden="true" />
+      </button>
     </div>
   );
 }
