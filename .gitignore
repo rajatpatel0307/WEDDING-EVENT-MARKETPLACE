@@ -5,6 +5,8 @@ node_modules/
 **/node_modules/
 DB/
 /event_app/
+/.github/workflows/
+/.github/
 tests/
 **tests/
 # =====================================
