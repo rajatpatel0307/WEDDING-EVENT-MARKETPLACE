@@ -1,6 +1,7 @@
 import * as shopping from "../shopping/shopping.service.js";
 import { orderInvoice } from "../shopping/order-invoice.js";
 import { bookingCheckout } from "../shopping/booking-checkout.js";
+import { customerOrdersPage, checkoutOutcome } from "../shopping/customer-checkout-read.js";
 import * as locations from "../addresses/locations.service.js";
 import { z } from "zod";
 import { Router, json } from "express";
@@ -14,6 +15,8 @@ import * as o from "./workspace.operations.js";
 import * as m from "./workspace.messaging.js";
 import * as p from "./workspace.payments.js";
 import * as finance from "../payments/customer-finance.js";
+import { paymentSummary } from "../payments/mobile-summary.js";
+import { paymentReceiptPdf } from "../payments/payment-receipt.js";
 import * as lifecycle from "../bookings/bookings.service.js";
 
 import { communicationCounts } from "../notifications/communications.service.js";
@@ -72,7 +75,8 @@ export function createCustomerRouter({
   mut("delete", "/cart/items/:id", q => shopping.removeCartItem(q.params.id,q.ctx));
   mut("post", "/cart/preview", q => shopping.purchasePreview(q.body,q.ctx));
   mut("post", "/orders", q => shopping.purchase(q.body,q.ctx));
-  get("/orders", q => shopping.orders(q.ctx));
+  get("/orders", q => Object.keys(q.query).length ? customerOrdersPage(q.query, q.ctx) : shopping.orders(q.ctx));
+  get("/checkout-outcomes/:kind/:key", q => checkoutOutcome(q.params.kind, q.params.key, q.ctx));
   get("/orders/:id", q => shopping.orderDetails(q.params.id,q.ctx));
   r.get("/orders/:id/invoice", async (q, res) => {
     const file = await orderInvoice(q.params.id, q.ctx);
@@ -114,6 +118,12 @@ export function createCustomerRouter({
     currency: "INR",
   }));
   get("/payments/:id", (q) => w.transactionDetails(q.params.id, q.ctx));
+  get("/payment-summary/:kind/:id", q => paymentSummary(q.params.kind, q.params.id, q.ctx));
+  r.get("/payments/:id/receipt.pdf", async (q, res) => {
+    const bytes = await paymentReceiptPdf(q.params.id, q.ctx);
+    res.set({ "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="payment-receipt.pdf"', "X-Content-Type-Options": "nosniff" });
+    res.send(bytes);
+  });
   r.get("/payments/:id/receipt", async (q, res) => {
     res.set({
       "Content-Type": "text/plain; charset=utf-8",

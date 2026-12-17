@@ -4,8 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { servicePath } from "../layout/services";
 import SectionHeader from "../common/SectionHeader";
 import CollectionState from "../common/CollectionState";
-import { categoryImages } from "./categoryImages";
-import { safeImage, imageFallback } from "../../services/public.js";
+import CategoryImage from "../common/CategoryImage";
 
 export default function ServiceCategories({
   items,
@@ -19,11 +18,6 @@ export default function ServiceCategories({
     : [];
 
   const renderCard = (item, index) => {
-    const image =
-      safeImage(item.image) ||
-      categoryImages[item.name] ||
-      categoryImages["Venue & Location"];
-
     return (
       <Link
         key={`${item.name}-${index}`}
@@ -31,12 +25,11 @@ export default function ServiceCategories({
         className="group relative block flex-none w-[calc((100cqw-var(--category-gap))/1.25)] sm:w-[calc((100cqw-var(--category-gap))/2)] lg:w-[calc((100cqw-3*var(--category-gap))/4)] h-44 sm:h-52 lg:h-56 rounded-2xl overflow-hidden bg-stone-100 border border-stone-200/80 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
       >
         {/* Category Image */}
-        <img
-          src={image}
+        <CategoryImage
+          src={item.image}
           alt={item.name}
           loading="lazy"
           decoding="async"
-          onError={event => imageFallback(event, categoryImages[item.name] || categoryImages["Venue & Location"])}
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
         />
 

@@ -1,4 +1,5 @@
 import { Router, json } from "express";
+import { z } from "zod";
 import { rateLimit } from "express-rate-limit";
 import { isAllowedOrigin } from "../../config/environment.js";
 import { authenticate } from "../auth/token.service.js";
@@ -6,6 +7,7 @@ import { requireAuth, requireRole, requireApprovedVendor } from "../../middlewar
 import { limit } from "../auth/security.service.js";
 import * as s from "./communication.service.js";
 import * as n from "../notifications/notification-center.service.js";
+import { registerDevice, removeDevice } from "../notifications/push.service.js";
 export function createCommunicationRouter({
   authenticateRequest = authenticate,
 } = {}) {
@@ -46,6 +48,15 @@ export function createCommunicationRouter({
     "/notifications",
     handle((q) => n.inbox(q.query, q.ctx, q.role)),
   );
+  r.post("/devices", handle(q => registerDevice(q.body, q.ctx)));
+  r.delete("/devices/:id", handle(q => removeDevice(q.params.id, q.ctx)));
+  r.get("/notification-details/:id", handle(async q => {
+    const user = requireAuth(q.ctx);
+    const { id } = z.object({ id: z.guid() }).parse(q.params);
+    const [row] = await n.query("SELECT NotificationId AS id,ReferenceType,ReferenceId FROM dbo.Notifications WHERE NotificationId=:id AND UserId=:user AND DismissedAt IS NULL", { id, user: user.id });
+    if (!row) s.fail("Notification not found.", 404);
+    return row;
+  }));
   r.get(
     "/notifications/unread-count",
     handle((q) => n.unreadCount(q.ctx)),

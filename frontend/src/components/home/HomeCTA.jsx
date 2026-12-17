@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Flower2 } from "lucide-react";
-import venue from "../../assets/service-categories/venue.webp";
+import CategoryImage from "../common/CategoryImage";
 
-export default function HomeCTA({ about = false }) {
+export default function HomeCTA({ about = false, image }) {
   return (
     <section
       aria-labelledby="home-cta-heading"
@@ -64,9 +64,9 @@ export default function HomeCTA({ about = false }) {
           </div>
         </div>
         <div className="relative min-h-64 lg:min-h-full">
-          <img
-            src={venue}
-            alt="A lakeside wedding venue at golden hour"
+          <CategoryImage
+            src={image}
+            alt="Wedding venue"
             width="900"
             height="680"
             loading="lazy"

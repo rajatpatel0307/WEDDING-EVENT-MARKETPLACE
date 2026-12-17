@@ -38,7 +38,7 @@ import { Badge, Empty, ErrorState, Skeleton, mobileRecordTableStyles } from "../
 import AdminDialog from "../components/AdminDialog";
 import { BookingStatus } from "../components/BookingUI";
 import { useAuth } from "../../../context/AuthContext";
-import { categoryImages } from "../../../components/home/categoryImages";
+import CategoryImage from "../../../components/common/CategoryImage";
 
 const tabs = [
   ["overview", "Overview"],
@@ -1402,8 +1402,8 @@ export default function VendorDetailsPage() {
                       aria-label={`View ${category.name} category${category.isPrimary ? ", primary category" : ""}`}
                       className={`group flex h-full min-h-[80px] min-w-0 items-center gap-[12px] rounded-[10px] border p-[14px] no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176b60] ${category.isPrimary ? "border-[#bcd5c2] bg-[#f0f7ee] hover:border-[#8db39b] hover:bg-[#eaf3e7]" : "border-[#e7ede7] bg-white hover:border-[#c4d6c6] hover:bg-[#fafcf8]"}`}
                     >
-                      <VendorImage
-                        src={categoryImages[category.name]}
+                      <CategoryImage
+                        src={category.image}
                         alt=""
                         className="size-[42px] shrink-0 rounded-[9px] object-cover [&.vd-image-fallback]:grid [&.vd-image-fallback]:place-items-center [&.vd-image-fallback]:bg-[#eef3e9] [&.vd-image-fallback]:text-[#8da180]"
                       />

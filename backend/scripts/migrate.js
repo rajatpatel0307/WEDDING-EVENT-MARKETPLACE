@@ -1,4 +1,5 @@
 import { up as orderReviewsUp } from "../migrations/038-order-reviews.js";
+import { up as mobilePushUp } from "../migrations/039-mobile-push.js";
 import { up as reviewAutoPublishUp } from "../migrations/037-review-auto-publish.js";
 import { up as sellBookUp } from "../migrations/030-sell-book.js";
 import { up as orderManagementUp } from "../migrations/033-order-management.js";
@@ -516,6 +517,14 @@ try {
     if (!rows.length) {
       await orderReviewsUp(sequelize.getQueryInterface(), transaction);
       await sequelize.query("INSERT dbo.AuthMigrations(Name) VALUES('038-order-reviews')", { transaction });
+    }
+  });
+  await sequelize.transaction(async transaction => {
+    await sequelize.query("DECLARE @r int; EXEC @r=sp_getapplock @Resource='MarryNestAdminMigration',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51000,'Migration lock unavailable',1;", { transaction });
+    const [rows] = await sequelize.query("SELECT Name FROM dbo.AuthMigrations WHERE Name='039-mobile-push'", { transaction });
+    if (!rows.length) {
+      await mobilePushUp(sequelize.getQueryInterface(), transaction);
+      await sequelize.query("INSERT dbo.AuthMigrations(Name) VALUES('039-mobile-push')", { transaction });
     }
   });
   console.log("Database migrations are current.");

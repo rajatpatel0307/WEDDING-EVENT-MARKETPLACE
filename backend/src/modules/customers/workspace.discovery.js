@@ -66,7 +66,7 @@ export async function catalog(ctx) {
 export async function publicCatalog() {
   const [categories, subcategories, cities] = await Promise.all([
     repo.select(
-      "SELECT CategoryId AS id,CategoryName AS name FROM dbo.Categories WHERE IsActive=1 ORDER BY SortOrder,CategoryName",
+      "SELECT CategoryId AS id,CategoryName AS name,ImageUrl AS image FROM dbo.Categories WHERE IsActive=1 ORDER BY SortOrder,CategoryName",
     ),
     repo.select(
       "SELECT sc.SubCategoryId AS id,sc.CategoryId AS categoryId,sc.SubCategoryName AS name FROM dbo.SubCategories sc JOIN dbo.Categories c ON c.CategoryId=sc.CategoryId WHERE sc.IsActive=1 AND c.IsActive=1 ORDER BY sc.SubCategoryName",

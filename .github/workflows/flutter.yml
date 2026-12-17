@@ -1,0 +1,104 @@
+name: Flutter foundation
+
+on:
+  push:
+    paths: ['event_app/**', '.github/workflows/flutter.yml']
+  pull_request:
+    paths: ['event_app/**', '.github/workflows/flutter.yml']
+  workflow_dispatch:
+    inputs:
+      run_integration:
+        description: Run Android discovery tests against an isolated staging API
+        type: boolean
+        default: false
+      staging_api_url:
+        description: HTTPS staging API origin, without trailing slash
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: event_app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test integration_test tool
+      - run: dart run tool/check_architecture.dart
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: golden-differences
+          path: event_app/test/golden/failures/
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: marrynest-debug-apk
+          path: event_app/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+
+  staging-integration:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STAGING_API_URL: ${{ inputs.staging_api_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: true
+      - name: Require explicit HTTPS staging origin
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          value = os.environ['STAGING_API_URL']
+          uri = urlparse(value)
+          if uri.scheme != 'https' or not uri.hostname or uri.path or uri.query or uri.fragment or uri.username or uri.password:
+              raise SystemExit('Supply an HTTPS staging origin without a path or credentials.')
+          if uri.hostname == 'eventapi.myedupulse.com':
+              raise SystemExit('Production is not an integration-test target.')
+          PY
+      - run: flutter pub get
+        working-directory: event_app
+      - name: Enable KVM for Android emulator
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: event_app
+          script: flutter test integration_test/marketplace_smoke_test.dart --dart-define=APP_ENV=staging --dart-define=API_BASE_URL="$STAGING_API_URL" --dart-define=LOG_LEVEL=off

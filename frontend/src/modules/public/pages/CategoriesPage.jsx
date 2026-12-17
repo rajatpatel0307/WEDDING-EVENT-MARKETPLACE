@@ -10,10 +10,10 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { CATEGORIES, safeImage, imageFallback } from "../../../services/public";
+import { CATEGORIES } from "../../../services/public";
 import PageMeta from "../../../components/common/PageMeta";
 import CollectionState from "../../../components/common/CollectionState";
-import { categoryImages } from "../../../components/home/categoryImages";
+import CategoryImage from "../../../components/common/CategoryImage";
 import { serviceGroups, servicePath } from "../../../components/layout/services";
 
 const categoryDetails = new Map(
@@ -161,9 +161,8 @@ export default function CategoriesPage() {
                 className="group flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-[#e9dfd6] bg-[#fffdfb] p-2 shadow-[0_3px_12px_-8px_#6a484028] transition duration-300 hover:-translate-y-1 hover:border-[#cfb0a5] hover:shadow-[0_16px_36px_-22px_#6a484065] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-brand motion-reduce:transform-none motion-reduce:transition-none"
               >
                 <div className="relative aspect-[1.35] overflow-hidden rounded-[13px] bg-[#eee5dd]">
-                  <img
-                    src={safeImage(category.image) || categoryImages[category.name] || categoryImages["Venue & Location"]}
-                    onError={event => imageFallback(event, categoryImages[category.name] || categoryImages["Venue & Location"])}
+                  <CategoryImage
+                    src={category.image}
                     alt=""
                     loading="lazy"
                     decoding="async"

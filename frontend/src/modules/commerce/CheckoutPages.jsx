@@ -28,7 +28,7 @@ import CustomerOrdersPage from "./CustomerOrdersPage";
 import PurchaseOrderDetails from "./PurchaseOrderDetails";
 import { ReviewForm } from "../reviews/Reviews";
 import { useOrderUpdates } from "./order-live";
-import { categoryImages } from "../../components/home/categoryImages";
+import { safeImage } from "../../services/public";
 
 
 function AddressPicker({ value, onChange, optional = false, disabled = false, className = "", selectClassName = "", linkClassName = "", version = 0, onAddAddress }) {
@@ -151,7 +151,7 @@ function BookingForm({ id, packageId }) {
   const estimatedSubtotal = validQuantity
     ? Math.round(Number(price) * 100) * body.quantity / 100
     : null;
-  const bookingImage = (!imageFailed && item.image) || categoryImages[item.category] || categoryImages["Religious & Ceremony Services"];
+  const bookingImage = !imageFailed ? safeImage(item.image) : null;
   const bookingDuration = book.duration === "Custom" ? `${book.durationMinutes} minutes` : book.duration;
   const currentStep = success ? 2 : preview ? 1 : 0;
   async function review(e) {
@@ -206,7 +206,7 @@ function BookingForm({ id, packageId }) {
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] text-[#e2cbd0]"><span className="inline-flex items-center gap-[6px]"><ShieldCheck size={14} className="text-[#d8b497]" aria-hidden="true" /> Review before you reserve</span><span className="inline-flex items-center gap-[6px]"><Heart size={13} className="text-[#d8b497]" aria-hidden="true" /> Planned around you</span></div>
           </div>
           <div className="relative min-h-[260px] overflow-hidden max-[700px]:hidden">
-            <img src={bookingImage} onError={imageFailed ? undefined : () => setImageFailed(true)} alt="" className="absolute inset-0 size-full object-cover opacity-75" />
+            {bookingImage && <img src={bookingImage} onError={() => setImageFailed(true)} alt="" className="absolute inset-0 size-full object-cover opacity-75" />}
             <div className="absolute inset-0 bg-[linear-gradient(90deg,#482632,transparent_55%),linear-gradient(0deg,#482632bb,transparent_70%)]" />
             <div className="absolute right-7 bottom-7 rounded-xl border border-white/20 bg-[#fff8ee]/10 px-5 py-4 backdrop-blur-md">
               <Sparkles size={17} className="mb-2 text-[#e5c8ac]" aria-hidden="true" />
@@ -245,7 +245,7 @@ function BookingForm({ id, packageId }) {
             <section aria-label="Selected service" className="overflow-hidden rounded-[18px] border border-[#e8dfd8] bg-white shadow-[0_5px_24px_-12px_#694b3b12]">
               <div className="flex gap-5 p-5 max-[450px]:gap-4 max-[450px]:p-4">
                 <div className="relative h-[124px] w-[108px] shrink-0 overflow-hidden rounded-xl bg-[#eee5dc] max-[450px]:h-[110px] max-[450px]:w-[85px]">
-                  <img src={bookingImage} onError={imageFailed ? undefined : () => setImageFailed(true)} alt={item.image && !imageFailed ? item.name : `${item.category || "Wedding"} inspiration`} className="size-full object-cover" />
+                  {bookingImage && <img src={bookingImage} onError={() => setImageFailed(true)} alt={item.name} className="size-full object-cover" />}
                   <span className="absolute right-2 bottom-2 grid size-7 place-items-center rounded-full border border-white/30 bg-white/90 text-[#8c414e] backdrop-blur-sm"><Heart size={12} strokeWidth={1.5} aria-hidden="true" /></span>
                 </div>
                 <div className="min-w-0 flex-1 py-1">

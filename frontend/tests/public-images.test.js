@@ -2,8 +2,25 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { safeImage, imageFallback } from "../src/services/public.js";
 import { apiConfig } from "../src/config/site.js";
+import { categoryImageUrl } from "../src/services/category-images.js";
 
 const mediaPath = "/api/media/77ebc820-06d0-4255-bd51-5d249444b614/content?variant=gallery";
+
+test("category images use HTTPS Cloudinary delivery", () => {
+  const image = "https://res.cloudinary.com/marrynest/image/upload/v123/categories/venue.webp";
+  assert.equal(categoryImageUrl(image), image);
+  assert.equal(categoryImageUrl(image.replace("https:", "http:")), image);
+  assert.equal(categoryImageUrl(` ${image} `), image);
+});
+
+test("missing, static and other providers cannot become category photos", () => {
+  for (const image of [null, "", "/assets/categories/venue.webp", "assets/images/categories/venue.webp",
+    "/api/media/example/content", "https://example.com/category.jpg", "//res.cloudinary.com/test/photo.jpg",
+    "https://res.cloudinary.com.evil.test/photo.jpg", "https://user:pass@res.cloudinary.com/test/photo.jpg",
+    "https://res.cloudinary.com:8080/test/photo.jpg", "data:image/png;base64,abc", "javascript:alert(1)"]) {
+    assert.equal(categoryImageUrl(image), null, String(image));
+  }
+});
 
 test("public cards rebase legacy local media links onto the configured API", () => {
   for (const host of ["localhost", "127.0.0.1", "[::1]"]) {

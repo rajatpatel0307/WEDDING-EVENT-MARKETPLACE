@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { ImagePlus, X } from "lucide-react";
+import { categoryImageUrl } from "../../../services/category-images";
 
 export default function CategoryImageUpload({ image, onReadingChange }) {
-  const [preview, setPreview] = useState(image || "");
+  const [preview, setPreview] = useState(categoryImageUrl(image) || "");
   const [base64, setBase64] = useState("");
   const [removed, setRemoved] = useState(false);
   const [error, setError] = useState("");

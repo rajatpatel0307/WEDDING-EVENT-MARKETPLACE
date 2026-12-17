@@ -68,7 +68,7 @@ export async function addNote(id, input, ctx) {
 export async function loadVendorDetails(id) {
   const vendor = await findVendor(id);
   const categories = await repo.select(
-    "SELECT c.CategoryId AS id,c.CategoryName AS name,vc.IsPrimary AS isPrimary FROM dbo.VendorCategories vc JOIN dbo.Categories c ON c.CategoryId=vc.CategoryId WHERE vc.VendorId=:id ORDER BY vc.IsPrimary DESC,c.CategoryName",
+    "SELECT c.CategoryId AS id,c.CategoryName AS name,c.ImageUrl AS image,vc.IsPrimary AS isPrimary FROM dbo.VendorCategories vc JOIN dbo.Categories c ON c.CategoryId=vc.CategoryId WHERE vc.VendorId=:id ORDER BY vc.IsPrimary DESC,c.CategoryName",
     { id },
   );
   const locations = await repo.select(

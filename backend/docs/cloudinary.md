@@ -10,4 +10,6 @@ Profile photos accept PNG/JPEG and are publicly accessible. Vendor verification 
 
 Uploads fail with a configuration message when credentials are missing; there is no local fallback for new uploads. Live Cloudinary upload and administrator download verification requires valid credentials. Abandoned signup uploads and replaced photos currently remain in Cloudinary; the existing local cleanup command only cleans local abandoned documents. Review Cloudinary retention and storage usage accordingly.
 
+Category photos for the website and Flutter app use only the Cloudinary URL saved through Admin > Categories. Both the public GraphQL categories query and `/api/marketplace/catalog` return `Categories.ImageUrl` as `image`. Bundled category pictures and their fallback mappings have been removed from both clients. Missing or failed category photos show a neutral placeholder; upload a category image in the admin panel to display it in both clients. Homepage venue and decoration sections also use the saved category photos.
+
 Reference: [Cloudinary Upload API](https://cloudinary.com/documentation/image_upload_api_reference).

@@ -7,7 +7,8 @@ import {
 } from "react-router-dom";
 import { ArrowLeft, Pencil, Save, Tags, LoaderCircle } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
-import { categoryImages } from "../../../components/home/categoryImages";
+import CategoryImage from "../../../components/common/CategoryImage";
+import { categoryImageUrl } from "../../../services/category-images";
 import { adminRequest, date } from "../api";
 import { useAdminData } from "../services-management.api";
 import { Badge, ErrorState, Skeleton } from "../components/AdminTable";
@@ -255,10 +256,7 @@ function CategoryDetails({ category, reload }) {
   const action = params.get("action");
   const changingStatus =
     ["Active", "Inactive"].includes(action) && action !== category.status;
-  const image =
-    category.image ||
-    categoryImages[category.name] ||
-    categoryImages["Venue & Location"];
+  const image = categoryImageUrl(category.image);
   async function changeStatus(event) {
     event.preventDefault();
     const note = new FormData(event.currentTarget).get("note");
@@ -322,7 +320,7 @@ function CategoryDetails({ category, reload }) {
         <aside className="min-w-0 rounded-[14px] border border-[#e0e8df] bg-white p-[26px] [&_h2]:mt-0 [&_h2]:mb-5 [&_h2]:text-[17px] [&_h2]:font-semibold [&_h3]:mt-6 [&_h3]:mb-[10px] [&_h3]:text-[13px] [&_h3]:font-semibold [&_p]:text-[12px] [&_p]:leading-[1.8] [&_p]:text-[#7a8c7c] max-[767px]:p-5">
           <h2>Category image</h2>
           {image ? (
-            <img
+            <CategoryImage
               className="h-60 w-full rounded-[10px] object-cover"
               src={image}
               alt={`${category.name} category`}

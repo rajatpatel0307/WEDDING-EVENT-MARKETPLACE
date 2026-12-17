@@ -7,6 +7,7 @@ import { createAdminRouter } from "../src/modules/admin/admin.routes.js";
 import { recordInput, listQuery } from "../src/modules/admin/admin.validation.js";
 import { list } from "../src/modules/admin/admin.repository.js";
 import { popularServices } from "../src/modules/public/public.service.js";
+import { publicCatalog } from "../src/modules/customers/workspace.discovery.js";
 import { publicMediaUrl, normalizeMediaUrls } from "../src/config/environment.js";
 
 const ctx = { req: { ip: "127.0.0.1" }, auth: { user: {
@@ -71,6 +72,17 @@ test("marketplace category cards receive the saved category image", async (t) =>
   const rows = await popularServices();
   assert.match(query.mock.calls[0].arguments[0], /c\.ImageUrl AS image/);
   assert.equal(rows[0].image, "https://res.cloudinary.com/test/category.png");
+});
+
+test("the mobile catalog returns saved category images and preserves missing images", async (t) => {
+  const categories = [
+    { id: 1, name: "Venue", image: "https://res.cloudinary.com/test/image/upload/venue.webp" },
+    { id: 2, name: "Catering", image: null },
+  ];
+  const query = t.mock.method(sequelize, "query", async (sql) =>
+    sql.includes("FROM dbo.Categories WHERE") ? categories : []);
+  assert.deepEqual((await publicCatalog()).categories, categories);
+  assert.match(query.mock.calls.find(call => call.arguments[0].includes("FROM dbo.Categories WHERE")).arguments[0], /ImageUrl AS image/);
 });
 
 test("legacy image URLs use the configured API without updating stored records", () => {

@@ -2,6 +2,7 @@ import { startBookingJobs } from "./modules/admin/booking-jobs.js";
 import { startMediaJobs } from "./modules/media/media.jobs.js";
 import { startSupportJobs } from './modules/cms/support.jobs.js';
 import { startEmailJobs } from "./modules/notifications/email.jobs.js";
+import { startPushJobs } from "./modules/notifications/push.service.js";
 import { validateEnvironment } from "./config/environment.js";
 import { sequelize } from "./config/database.js";
 import { createApp } from "./app.js";
@@ -93,6 +94,7 @@ try {
     await stopMedia();
     await stopSupport();
     await stopEmail();
+    await stopPush();
     await new Promise((resolve) => io.close(resolve));
     await apollo.stop();
     await sequelize.close();
@@ -103,6 +105,7 @@ try {
       : startMediaJobs();
   const stopSupport=process.env.SUPPORT_MAIL_JOBS_ENABLED==='false'?async()=>{}:startSupportJobs();
   const stopEmail = process.env.EMAIL_JOBS_ENABLED === "false" ? async () => {} : startEmailJobs();
+  const stopPush = process.env.PUSH_ENABLED === "true" ? startPushJobs() : async () => {};
   process.once("SIGTERM", stop);
   process.once("SIGINT", stop);
 } catch (error) {

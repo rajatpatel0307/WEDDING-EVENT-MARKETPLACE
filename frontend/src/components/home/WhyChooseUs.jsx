@@ -7,7 +7,7 @@ import {
   Check,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import celebration from "../../assets/service-categories/decoration.webp";
+import CategoryImage from "../common/CategoryImage";
 
 const benefits = [
   [
@@ -32,7 +32,7 @@ const benefits = [
   ],
 ];
 
-export default function WhyChooseUs() {
+export default function WhyChooseUs({ image }) {
   return (
     <section
       aria-labelledby="why-marrynest-heading"
@@ -43,9 +43,9 @@ export default function WhyChooseUs() {
           className="absolute bottom-0 right-0 h-[85%] w-[85%] rounded-[24px] border border-[#dcc9bc] bg-[#eee3d9]"
           aria-hidden="true"
         />
-        <img
-          src={celebration}
-          alt="Flowers and golden lights framing a wedding celebration"
+        <CategoryImage
+          src={image}
+          alt="Wedding decoration"
           width="900"
           height="680"
           loading="lazy"

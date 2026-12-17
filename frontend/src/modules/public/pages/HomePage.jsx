@@ -87,7 +87,7 @@ export default function HomePage() {
           part="packages"
         />
       </Suspense>
-      <WhyChooseUs />
+      <WhyChooseUs image={data?.popularServices?.find(category => category.name === "Decoration")?.image} />
       <Suspense fallback={<CollectionState loading />}>
         <HomeCollections
           data={data}
@@ -125,7 +125,7 @@ export default function HomePage() {
           </div>
         </section>
       )}
-      <HomeCTA />
+      <HomeCTA image={data?.popularServices?.find(category => category.name === "Venue & Location")?.image} />
     </main>
   );
 }
