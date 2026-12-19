@@ -3,9 +3,9 @@
 # =====================================
 node_modules/
 **/node_modules/
-DB/
-/event_app/
+/DB/
 /.github/workflows/
+/event_app/
 /.github/
 tests/
 **tests/

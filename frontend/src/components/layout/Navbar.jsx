@@ -135,7 +135,7 @@ export default function Navbar() {
               <ProfileDropdown open={open} setOpen={setOpen} />
             ) : (
               <>
-                <Link className="mn-login max-[768px]:hidden" to="/auth/login">
+                <Link className="mn-login text-[14px] max-[768px]:hidden" to="/auth/login">
                   Login
                 </Link>
                 <Link
@@ -145,7 +145,7 @@ export default function Navbar() {
                 >
                   <UserRound size={21} />
                 </Link>
-                <Link className="mn-button bg-[#8c414e] text-white! inline-flex items-center justify-center gap-[19px] border border-[#8c414e] py-[12px] px-[19px] rounded-[5px] text-[12px] font-medium whitespace-nowrap hover:bg-[#74333f] hover:border-[#74333f] hover:transform-[translateY(-1px)] mn-get-started max-[768px]:hidden" to="/auth/signup">
+                <Link className="mn-button bg-[#8c414e] text-white! inline-flex items-center justify-center gap-[19px] border border-[#8c414e] py-[12px] px-[19px] rounded-[5px] text-[14px] font-medium whitespace-nowrap hover:bg-[#74333f] hover:border-[#74333f] hover:transform-[translateY(-1px)] mn-get-started max-[768px]:hidden" to="/auth/signup">
                   Get started <ArrowUpRight size={15} />
                 </Link>
               </>

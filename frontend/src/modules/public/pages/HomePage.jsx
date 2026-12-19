@@ -46,11 +46,14 @@ export default function HomePage() {
         retry={retry}
         visual
       />
-      <section className="mx-auto max-w-[1320px] border-t border-[#e8dfd8] px-[6%] py-14 sm:px-[5%] lg:py-20">
+      <section className="mx-auto max-w-[1320px] border-t border-[#e8dfd8] px-[6%] py-14 sm:px-[5%] lg:pt-20 lg:pb-6">
         <HomeSectionHeader
           eyebrow="EVERY LOVE STORY DESERVES A BEAUTIFUL SETTING"
           title={<>Somewhere special. <em>Something unforgettable.</em></>}
           description="An intimate garden, a grand ballroom, a little magic under the stars. Find a place that feels like your story."
+          link="/venues"
+          linkText="Discover venues"
+          linkClassName="max-lg:hidden"
         />
         {data?.featuredVenues?.length ? (
           <HomeListingGrid horizontalSlider label="Featured venues">
@@ -66,7 +69,7 @@ export default function HomePage() {
             empty="Beautiful spaces are on their way."
           />
         )}
-        <div className="mt-5 flex justify-center">
+        <div className="mt-5 flex justify-center lg:hidden">
           <HomeSectionLink to="/venues">View more venues</HomeSectionLink>
         </div>
       </section>
