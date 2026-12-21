@@ -43,7 +43,7 @@ test("customer order pagination is opt-in; the existing website array contract r
     statements.push({sql,options});
     if(sql.startsWith("SELECT TOP(200)"))return [{id:record,number:"TEST-1",total:100,status:"Pending",paymentStatus:"Pending"}];
     if(sql.startsWith("SELECT COUNT_BIG"))return [{total:3,pending:3}];
-    if(sql.startsWith("SELECT o.OrderId AS id"))return [{id:record,number:"TEST-1",total:100,quantity:1,status:"Pending",paymentStatus:"Pending"}];
+    if(sql.startsWith("SELECT o.OrderId AS id"))return [{id:record,number:"TEST-1",total:100,quantity:3,lineCount:2,name:"Wedding clothing",image:"https://example.com/product.jpg",itemVendor:"Test studio",status:"Pending",paymentStatus:"Pending"}];
     return [];
   });
   const app=express();app.use("/api/customer",createCustomerRouter({authenticateRequest:async req=>({user:req.get("x-test-user")==="customer"?customer:null})}));
@@ -53,14 +53,28 @@ test("customer order pagination is opt-in; the existing website array contract r
   const headers={"x-test-user":"customer"};
   const legacy=await fetch(`${base}/orders`,{headers}).then(r=>r.json());
   assert.ok(Array.isArray(legacy.data));
-  const paged=await fetch(`${base}/orders?page=2&pageSize=1&status=Pending`,{headers}).then(r=>r.json());
+  const legacyQuery=statements.find(c=>c.sql.startsWith("SELECT TOP(200)"));
+  assert.match(legacyQuery.sql,/o.PaymentStatus='Paid'/);
+  const paged=await fetch(`${base}/orders?page=2&pageSize=1&status=Pending&q=MNOR2600005`,{headers}).then(r=>r.json());
   assert.equal(paged.data.page,2);assert.equal(paged.data.pageSize,1);assert.equal(paged.data.total,3);
   assert.equal(paged.data.rows.length,1);
+  assert.equal(paged.data.rows[0].name,"Wedding clothing");
+  assert.equal(paged.data.rows[0].image,"https://example.com/product.jpg");
+  assert.equal(paged.data.rows[0].lineCount,2);
+  assert.equal(paged.data.rows[0].quantity,3);
   const pageQuery=statements.find(c=>c.sql.startsWith("SELECT o.OrderId AS id"));
   assert.equal(pageQuery.options.replacements.owner,owner);
   assert.equal(pageQuery.options.replacements.offset,1);
   assert.equal(pageQuery.options.replacements.status,"Pending");
+  assert.equal(pageQuery.options.replacements.q,"%MNOR2600005%");
   assert.match(pageQuery.sql,/o.CustomerId=:owner/);
+  assert.match(pageQuery.sql,/o.PaymentStatus='Paid'/);
+  for (const query of statements.filter(c=>c.sql.startsWith("SELECT COUNT_BIG"))) {
+    assert.match(query.sql,/o.PaymentStatus='Paid'/, "totals and Pending statistics must exclude incomplete checkouts");
+  }
+  assert.match(pageQuery.sql,/COALESCE\(NULLIF\(i.ImageSnapshot,''\),photo.MediaUrl\)/);
+  assert.match(pageQuery.sql,/m.UploadStatus='Ready' AND m.DeletedAt IS NULL/);
+  assert.match(pageQuery.sql,/WHERE i.OrderId=o.OrderId ORDER BY i.CreatedAt,i.ItemId/);
   assert.equal((await fetch(`${base}/orders?page=0`,{headers})).status,400);
   assert.equal((await fetch(`${base}/checkout-outcomes/order/${key}`)).status,401);
   assert.equal((await fetch(`${base}/checkout-outcomes/unsupported/${key}`,{headers})).status,400);

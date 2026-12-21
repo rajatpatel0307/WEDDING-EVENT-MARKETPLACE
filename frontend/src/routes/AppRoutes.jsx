@@ -355,6 +355,7 @@ export default function AppRoutes() {
             <Route path="events/:id" element={<CustomerEventDetails />} />
             <Route path="cart" element={<CartPage/>}/>
             <Route path="checkout" element={<CartCheckout/>}/>
+            <Route path="checkout/payment/:id" element={<PurchaseOrder/>}/>
             <Route path="orders" element={<MyOrders/>}/>
             <Route path="orders/:id" element={<PurchaseOrder/>}/>
             <Route path="booking-checkout/:id" element={<BookingCheckout/>}/>

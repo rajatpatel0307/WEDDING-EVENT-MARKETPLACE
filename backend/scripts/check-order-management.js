@@ -39,6 +39,14 @@ try {
   assert.match(purchase.number,/^MNOR\d{2}\d{5,}$/);
   const replay=await shopping.purchase({...input,reviewToken:preview.reviewToken,termsAccepted:true},customer);
   assert.equal(replay.id.toLowerCase(),purchase.id.toLowerCase()); assert.equal(replay.number,purchase.number);
+  // Opening or dismissing checkout must not create a placed/Pending order.
+  assert.equal((await shopping.orders(customer)).length,0);
+  for (const [ctx,role] of [[customer,"Customer"],[vendor,"Vendor"],[administrator,"Admin"]]) {
+    const beforePayment=await orders.listOrders({q:purchase.number},ctx,role);
+    assert.equal(beforePayment.total,0,`${role}: unpaid checkout must not appear in orders`);
+    assert.equal(beforePayment.rows.length,0);
+  }
+  assert.equal((await shopping.cart(customer)).pendingCheckout.id.toLowerCase(),purchase.id.toLowerCase());
   assert.equal((await orders.orderDetails(purchase.id,customer)).status,"Pending");
   await assert.rejects(()=>orders.orderDetails(purchase.id,foreign,"Vendor"),e=>e.status===404);
   await orders.updateOrderStatus(purchase.id,{status:"Cancelled",expectedVersion:0},vendor,"Vendor");
@@ -52,6 +60,11 @@ try {
   await shopping.paymentOrder(purchase.id,customer);
   await assert.rejects(()=>orders.updateOrderStatus(purchase.id,{status:"Cancelled",expectedVersion:2},vendor,"Vendor"),/Reconcile the active payment checkout/);
   await shopping.settleProductPayment(payment.id,payment.order_id);
+  assert.equal((await shopping.orders(customer))[0].id.toLowerCase(),purchase.id.toLowerCase());
+  for (const [ctx,role] of [[customer,"Customer"],[vendor,"Vendor"],[administrator,"Admin"]]) {
+    assert.equal((await orders.listOrders({q:purchase.number},ctx,role)).total,1,`${role}: verified payment places the order`);
+  }
+  assert.equal((await shopping.cart(customer)).pendingCheckout,null);
   const [stock]=await repo.select("SELECT Stock FROM dbo.Products WHERE ProductId=:id",{id:product.ProductId});
   await shopping.settleProductPayment(payment.id,payment.order_id);
   assert.equal((await repo.select("SELECT Stock FROM dbo.Products WHERE ProductId=:id",{id:product.ProductId}))[0].Stock,stock.Stock);

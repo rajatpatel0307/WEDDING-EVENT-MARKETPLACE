@@ -9,6 +9,7 @@ import {
 import { randomUUID, createHash } from "node:crypto";
 import { bookingInput } from "../bookings/bookings.validation.js";
 import { allocateBookingNumber } from "../bookings/booking-numbers.js";
+import { bookingPlatformFee } from "../bookings/platform-fee.js";
 import { assertReservation, dayOf } from "../bookings/reservations.js";
 import { details as lifecycleDetails } from "../bookings/bookings.service.js";
 import { recordServiceMetric } from "../vendors/service-metrics.js";
@@ -105,7 +106,8 @@ export async function createBooking(
     );
   }
   const bookingId = randomUUID();
-  const total = items.reduce(
+  const platformFee = snapshot?.platformFee ?? (await bookingPlatformFee(tx));
+  const itemTotal = items.reduce(
     (n, i) =>
       n +
       Number(i.Quantity) * Number(i.UnitPrice) -
@@ -113,7 +115,9 @@ export async function createBooking(
       Number(i.TaxAmount || 0),
     0,
   );
-  if (total <= 0 || total > 1e8)
+  const total =
+    (Math.round(itemTotal * 100) + Math.round(platformFee * 100)) / 100;
+  if (!Number.isFinite(total) || itemTotal <= 0 || total > 1e8)
     fail("This booking requires a valid catalog price.");
   const number = await allocateBookingNumber(tx);
   await insert(
@@ -135,7 +139,7 @@ export async function createBooking(
         0,
       ),
       TaxAmount: items.reduce((n, i) => n + Number(i.TaxAmount || 0), 0),
-      PlatformFee: 0,
+      PlatformFee: platformFee,
       AdvanceAmount: snapshot?.advance || 0,
       PaidAmount: 0,
       BookingStatus: "Pending",
@@ -153,9 +157,11 @@ export async function createBooking(
       }),
       StartTime: event.StartTime,
       EndTime: event.EndTime,
-      PriceSnapshotJson: snapshot
-        ? JSON.stringify(snapshot)
-        : JSON.stringify({ source: "Booking" }),
+      PriceSnapshotJson: JSON.stringify({
+        ...(snapshot || { source: "Booking" }),
+        platformFee,
+        total,
+      }),
       CustomerNotes: snapshot?.requirements || null,
     },
     tx,
@@ -452,7 +458,9 @@ async function prepareBooking(input, ctx, tx) {
   const tax =
     items.reduce((n, i) => n + Math.round(Number(i.TaxAmount || 0) * 100), 0) /
     100;
-  const total = Math.round((subtotal - discount + tax) * 100) / 100;
+  const platformFee = await bookingPlatformFee(tx);
+  const total =
+    (Math.round((subtotal - discount + tax) * 100) + Math.round(platformFee * 100)) / 100;
   if (!Number.isFinite(total) || total <= 0 || total > 1e8)
     fail("Booking total exceeds the supported limits.");
   const percentage = document?.policies?.advanceRequired
@@ -486,6 +494,7 @@ async function prepareBooking(input, ctx, tx) {
     subtotal,
     discount,
     tax,
+    platformFee,
     total,
     advance: Math.round(total * percentage) / 100,
   };
@@ -532,6 +541,7 @@ export async function previewBooking(input, ctx) {
       subtotal: p.snapshot.subtotal,
       discount: p.snapshot.discount,
       tax: p.snapshot.tax,
+      platformFee: p.snapshot.platformFee,
       total: p.total,
       advance: p.snapshot.advance,
       terms: p.snapshot.policies,

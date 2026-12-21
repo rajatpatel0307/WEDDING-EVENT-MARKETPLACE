@@ -182,6 +182,34 @@ test("shopping and booking checkouts authorize before any database query", async
     await assert.rejects(fn);
   assert.equal(query.mock.callCount(), 0);
 });
+test("cart exposes the listing photo with server-calculated totals", async (t) => {
+  const image = "https://example.com/product.jpg";
+  t.mock.method(sequelize, "transaction", async (callback) => callback({}));
+  const query = t.mock.method(sequelize, "query", async (sql) => {
+    if (sql.startsWith("SELECT CartId")) return [{ CartId: id }];
+    if (sql.startsWith("SELECT i.Quantity"))
+      return [{ ServiceId: id, Quantity: 2 }];
+    if (sql.startsWith("SELECT p.*"))
+      return [{
+        ServiceId: id, ProductId: id, ProductName: "Wedding clothing",
+        UnitPrice: 250, Stock: 10, TaxRate: 18, ShippingAmount: 20,
+        BusinessName: "Test studio", CartImage: image,
+        DetailsJson: JSON.stringify({ offer: { type: "Sell", sell: { ...sell, minimum: 1, maximum: 10, available: true } } }),
+      }];
+    if (sql.startsWith("SELECT COALESCE(SUM")) return [{ quantity: 0 }];
+    return [];
+  });
+  const result = await cart({ auth: { user: {
+    id, active: true, blocked: false, emailVerified: true,
+    roles: [{ code: "CUSTOMER", active: true }],
+  } } });
+  assert.equal(result.lines[0].image, image);
+  assert.equal(result.lines[0].quantity, 2);
+  assert.equal(result.subtotal, 500);
+  assert.ok(query.mock.calls.some(({ arguments: [sql] }) =>
+    sql.includes("m.UploadStatus='Ready'") && sql.includes("m.DeletedAt IS NULL") &&
+    sql.includes("ORDER BY m.IsPrimary DESC,m.SortOrder,m.MediaId")));
+});
 test("capacity checks lock the service, count overlapping reservations and fail on overbooking", async (t) => {
   let used = 18;
   const query = t.mock.method(sequelize, "query", async (sql) =>

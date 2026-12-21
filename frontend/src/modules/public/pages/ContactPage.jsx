@@ -7,6 +7,7 @@ import {
 import { State } from "../../content/ContentState";
 import { ContentMeta } from "../../content/ContentMeta";
 import { contentSave, types, useContent } from "../../content/api";
+import { publicSite } from "../../../config/site";
 
 const wrap = "mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12";
 const eyebrow = "text-[10px] font-semibold uppercase tracking-[0.22em] text-[#96745d]";
@@ -154,7 +155,7 @@ export function ContactForm({ settings }) {
 
 export function ContactView({ page, preview = false }) {
   const c = page.content;
-  const info = c.contact;
+  const info = { ...c.contact, supportEmail: c.contact.supportEmail || publicSite.email };
   const socialLinks = info.socialLinks.filter((s) => /^https:\/\//.test(s.url));
   const contacts = [
     { Icon: Mail, title: "Email us", value: info.supportEmail, href: info.supportEmail ? `mailto:${info.supportEmail}` : null },
@@ -290,6 +291,11 @@ export default function ContactPage() {
         noindex={!!state.error}
       />
       <State state={state} />
+      {!state.data && (
+        <p className={`${wrap} py-6 text-sm`}>
+          Email us at <a className="break-all underline underline-offset-4" href={`mailto:${publicSite.email}`}>{publicSite.email}</a>.
+        </p>
+      )}
       {state.data && <ContactView page={state.data} />}
     </main>
   );

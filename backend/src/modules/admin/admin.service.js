@@ -9,6 +9,7 @@ import { getResource } from "./admin.resources.js";
 import * as repo from "./admin.repository.js";
 import { reviewInput, actionInput, recordInput } from "./admin.validation.js";
 import { requireRole } from "../../middleware/auth.middleware.js";
+import { platformFeeAmount } from "../bookings/platform-fee.js";
 const error = (message, status = 400) => {
   throw Object.assign(new Error(message), { status });
 };
@@ -279,6 +280,7 @@ export async function saveSettings(input, ctx) {
       supportEmail: z.email().max(320),
       timezone: z.literal("Asia/Kolkata"),
       currency: z.literal("INR"),
+      bookingPlatformFeeAmount: platformFeeAmount.optional(),
     })
     .strict()
     .parse(input);
@@ -286,7 +288,7 @@ export async function saveSettings(input, ctx) {
     for (const [key, value] of Object.entries(body))
       await sequelize.query(
         "UPDATE dbo.PlatformSettings WITH(UPDLOCK,SERIALIZABLE) SET SettingValue=:value,UpdatedAt=SYSUTCDATETIME() WHERE SettingKey=:key; IF @@ROWCOUNT=0 INSERT INTO dbo.PlatformSettings(SettingKey,SettingValue) VALUES(:key,:value)",
-        { replacements: { key, value }, transaction: tx },
+        { replacements: { key, value: String(value) }, transaction: tx },
       );
     await repo.auditAdmin(
       ctx,

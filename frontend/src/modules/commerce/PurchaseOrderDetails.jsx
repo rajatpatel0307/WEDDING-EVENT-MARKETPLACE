@@ -5,10 +5,10 @@ import {
 } from "lucide-react";
 import { money } from "../customer/services/workspace.api";
 import OrderTracking from "./OrderTracking";
-import { orderStatusLabels, orderTime } from "./order-status";
+import { customerOrderStatus, orderStatusLabels, orderTime } from "./order-status";
 
 function Status({ value, payment = false, compact = false, className = "" }) {
-  const labels = { ...orderStatusLabels, AwaitingPayment: "Awaiting payment", PaymentPending: "Payment pending", PartiallyPaid: "Partially paid", InProgress: "In progress" };
+  const labels = { ...orderStatusLabels, Confirmed: "Confirmed", AwaitingPayment: "Awaiting payment", PaymentPending: "Payment pending", PartiallyPaid: "Partially paid", InProgress: "In progress" };
   const positive = ["Paid", "Confirmed", "Completed", "Delivered", "Success"].includes(value);
   const closed = ["Cancelled", "Refunded", "Failed", "Rejected", "Expired"].includes(value);
   const Icon = positive ? Check : Clock3;
@@ -22,8 +22,40 @@ function CardHeading({ id, eyebrow, title, children }) {
   </header>;
 }
 
+function PaymentCheckoutDetails({ data, busy, error, notice, onPay, onRefresh }) {
+  const address = data.address || {};
+  return <main className="mx-auto grid w-full max-w-[1000px] gap-6 text-[#49363e]">
+    <Link to="/customer/cart" className="inline-flex items-center gap-2 text-sm text-[#873f52]"><ArrowLeft size={16} />Back to cart</Link>
+    <header><h1 className="font-serif text-3xl">Complete your payment</h1><p className="mt-2 text-sm text-[#8b7880]">Your order will be placed only after payment is completed and verified.</p></header>
+    <section className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-900" role="status">
+      <Clock3 size={21} className="shrink-0" /><div><h2 className="font-semibold">Order not placed</h2><p className="mt-1 text-sm">Payment has not been confirmed. You can retry payment or check its status below.</p></div>
+    </section>
+    {error && <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">{error}</p>}
+    {notice && <p className="rounded-xl border border-[#e8dcd0] bg-[#fffbf3] p-4 text-sm" role="status">{notice}</p>}
+    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
+      <section className="min-w-0 rounded-xl border border-[#ece2dc] bg-white p-6">
+        <h2 className="text-lg font-semibold">Your items</h2>
+        <ul className="mt-4 divide-y divide-[#eee5dd]">{(data.lines || []).map(item => <li key={item.id} className="flex justify-between gap-4 py-4 text-sm"><div><strong className="break-words">{item.name}</strong><p className="mt-1 text-xs text-[#8b7880]">Quantity: {item.quantity}</p></div><span className="shrink-0 tabular-nums">{money(item.total)}</span></li>)}</ul>
+        <h3 className="mt-6 border-t border-[#eee5dd] pt-5 font-semibold">Delivery details</h3>
+        <p className="mt-2 text-sm">{address.fullName}</p><p className="mt-1 break-words text-sm text-[#8b7880]">{[address.line1, address.line2, address.city, address.state, address.postalCode, address.country].filter(Boolean).join(", ")}</p>
+      </section>
+      <section className="grid gap-5 rounded-xl border border-[#ece2dc] bg-white p-6" aria-label="Payment summary">
+        <h2 className="text-lg font-semibold">Payment summary</h2>
+        <dl className="grid gap-3 text-sm">{[["Subtotal", data.subtotal], ["Delivery charges", data.shipping], ["Tax", data.tax]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt>{label}</dt><dd className="tabular-nums">{money(value)}</dd></div>)}<div className="flex justify-between gap-3 border-t border-[#eee5dd] pt-4 font-semibold"><dt>Total to pay</dt><dd className="tabular-nums">{money(data.total)}</dd></div></dl>
+        <button type="button" disabled={busy} onClick={onPay} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#873f52] px-4 py-3 text-sm font-medium text-white disabled:cursor-wait disabled:opacity-55">{busy ? <LoaderCircle size={17} className="animate-spin" /> : <LockKeyhole size={17} />}{busy ? "Opening payment..." : `Pay ${money(data.total)}`}</button>
+        <button type="button" disabled={busy} onClick={onRefresh} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#e3d2d8] px-4 py-3 text-sm text-[#873f52] disabled:opacity-55"><RefreshCw size={15} />Refresh payment status</button>
+        <p className="text-xs text-[#8b7880]">If money was deducted, check payment status before trying again.</p>
+        <p className="flex items-center gap-2 border-t border-[#eee5dd] pt-4 text-xs text-[#8b7880]"><ShieldCheck size={15} />Secure payment through Razorpay</p>
+      </section>
+    </div>
+  </main>;
+}
+
 export default function PurchaseOrderDetails({ data, busy, error, notice, onPay, onRefresh, onReview, invoiceBusy = false, invoiceError, onDownloadInvoice }) {
   const paid = data.paymentStatus === "Paid";
+  if (!paid && ["Pending", "AwaitingPayment", "Confirmed"].includes(data.status)) {
+    return <PaymentCheckoutDetails {...{ data, busy, error, notice, onPay, onRefresh }} />;
+  }
   const address = data.address || {};
   const lines = data.lines || [];
   const addressLines = [address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(", "), address.country].filter(Boolean);
@@ -49,7 +81,7 @@ export default function PurchaseOrderDetails({ data, busy, error, notice, onPay,
     <section className="mb-[25px] overflow-hidden rounded-[13px] border border-[#e9ded3] bg-[linear-gradient(110deg,#fffdfa,#f7f0e7)]" aria-labelledby="pod-reference-title">
       <div className="flex items-center justify-between gap-5 px-7 py-[25px] max-[600px]:flex-wrap max-[600px]:gap-[15px] max-[600px]:p-5">
         <div className="flex min-w-0 items-center gap-[15px] max-[600px]:gap-[11px]"><span className="grid h-14 w-[52px] shrink-0 place-items-center rounded-[11px] border border-[#e5d2ba] bg-[#f2e6d5] text-[#aa8760] max-[600px]:h-[45px] max-[600px]:w-10 max-[600px]:rounded-[9px] max-[600px]:[&_svg]:w-[21px]"><ShoppingBag size={25} strokeWidth={1.3} aria-hidden="true" /></span><div><p className="text-[9px]! font-medium tracking-[1.1px] text-[#a18a7c]! max-[600px]:text-[8px]!">ORDER REFERENCE</p><h2 id="pod-reference-title" className="mt-[5px]! font-serif! text-[clamp(20px,2vw,28px)]! font-normal! leading-[1.3]! tracking-[-.5px]! wrap-anywhere text-[#71534f]! max-[600px]:text-[19px]!">{data.number}</h2></div></div>
-        <Status value={data.status} className="shrink-0 max-[600px]:ml-[51px]" />
+        <Status value={customerOrderStatus(data)} className="shrink-0 max-[600px]:ml-[51px]" />
       </div>
       <div className="grid grid-cols-3 gap-[22px] border-t border-[#eadfd3] bg-[#ffffff80] px-7 py-[21px] max-[600px]:grid-cols-2 max-[600px]:gap-x-3 max-[600px]:gap-y-[19px] max-[600px]:p-5">
         <div className="flex items-center gap-[11px] text-[#b19477] max-[600px]:gap-2"><Package size={18} strokeWidth={1.4} aria-hidden="true" /><div><span className="block text-[9px] font-medium tracking-[1.1px] text-[#a18a7c] max-[600px]:text-[8px]">YOUR SELECTION</span><strong className="mt-[5px] block text-[12px] font-medium text-[#7b605e] max-[600px]:text-[11px]">{quantity} {quantity === 1 ? "item" : "items"} · {lines.length} {lines.length === 1 ? "product" : "products"}</strong></div></div>

@@ -120,6 +120,22 @@ test("order pages render references, scope totals, complete details, tracking an
     const cancelled = customer({ ...data, status: "Cancelled", paymentStatus: "Pending" });
     assert.ok(cancelled.includes("This order has been cancelled."));
     assert.ok(!cancelled.includes("Pay INR"));
+    for (const paymentStatus of ["Pending", "Failed"]) {
+      const checkout = customer({ ...data, status: "Pending", paymentStatus });
+      assert.ok(checkout.includes("Complete your payment"));
+      assert.ok(checkout.includes("Order not placed"));
+      assert.ok(checkout.includes("Pay INR 500"));
+      assert.ok(checkout.includes("Refresh payment status"));
+      assert.ok(!checkout.includes("Order tracking"));
+      assert.ok(!checkout.includes("Order received"));
+      assert.ok(!checkout.includes("Customer invoice"));
+      assert.ok(!checkout.includes("Placed:"));
+      assert.ok(!checkout.includes('aria-label="Order status: Pending"'));
+    }
+    const confirmed = customer({ ...data, status: "Pending", paymentStatus: "Paid" });
+    assert.ok(confirmed.includes('aria-label="Order status: Confirmed"'));
+    assert.ok(confirmed.includes("Payment verified. Your purchase is confirmed."));
+    assert.ok(confirmed.includes("Order tracking"));
   } finally {
     await server.close();
     if (previous === undefined) delete globalThis[key]; else globalThis[key] = previous;

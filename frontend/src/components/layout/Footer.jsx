@@ -5,6 +5,7 @@ import { ArrowUpRight, Heart, ShieldCheck, MapPin } from "lucide-react";
 import Logo from "../common/Logo";
 import Newsletter from "../common/Newsletter";
 import { useServiceGroups, servicePath } from "./services";
+import { publicSite } from "../../config/site";
 const legal = [
   ["Privacy Policy", "/privacy-policy"],
   ["Terms & Conditions", "/terms-and-conditions"],
@@ -134,6 +135,9 @@ export default function Footer() {
             <div className="mn-footer-location flex items-start gap-[6px] text-[10px] text-[#ae9694] max-w-[220px]">
               <MapPin size={14} /> Made for celebrations across India.
             </div>
+            <a className="mt-3 inline-block max-w-full break-all text-[11px] text-[#dfb2aa] underline underline-offset-4 hover:text-white" href={`mailto:${publicSite.email}`}>
+              {publicSite.email}
+            </a>
             <div className="mn-socials flex gap-[8px] mt-[23px] [&_a]:border [&_a]:border-[#615056] [&_a]:rounded-full [&_a]:w-[30px] [&_a]:h-[30px] [&_a]:grid [&_a]:place-items-center [&_a]:text-[#d6c3bf] [&_a:hover]:bg-[#65464f] [&_a:hover]:text-white">
               {[
                 [Instagram, "Instagram", import.meta.env.VITE_SOCIAL_INSTAGRAM],

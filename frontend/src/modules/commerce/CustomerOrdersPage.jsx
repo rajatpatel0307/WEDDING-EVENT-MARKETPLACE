@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useOrderUpdates } from "./order-live";
-import { orderStatusLabels } from "./order-status";
+import { customerOrderStatus, orderStatusLabels } from "./order-status";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, ArrowUpRight, CalendarDays, Check, CheckCheck, Clock3,
@@ -12,7 +12,7 @@ import { date, money } from "../customer/services/workspace.api";
 
 const closedStatuses = ["Cancelled", "Rejected", "Expired", "Refunded", "Failed"];
 const awaitingPayment = (order) => order.paymentStatus !== "Paid" && !closedStatuses.includes(order.status) && !["Refunded", "Cancelled"].includes(order.paymentStatus);
-const labels = { ...orderStatusLabels, AwaitingPayment: "Awaiting payment", PaymentPending: "Payment pending", PartiallyPaid: "Partially paid", InProgress: "In progress" };
+const labels = { ...orderStatusLabels, Confirmed: "Confirmed", AwaitingPayment: "Awaiting payment", PaymentPending: "Payment pending", PartiallyPaid: "Partially paid", InProgress: "In progress" };
 
 function OrderBadge({ value, payment = false }) {
   const label = labels[value] || value || "Not available";
@@ -28,7 +28,7 @@ function OrderRow({ order }) {
   return <tr className="co-order-row">
     <th scope="row"><div className="co-order-reference flex min-w-[250px] items-center gap-3 [&_.co-order-note]:mt-1 [&_.co-order-note]:block [&_.co-order-note]:text-[9px]"><span className="co-package-icon grid h-[41px] w-[38px] shrink-0 place-items-center rounded-[9px] border border-[#e9d4d9] bg-[#f9edf1] text-[#ad7b8e] data-[paid=true]:border-[#dce4ce] data-[paid=true]:bg-[#eff3e7] data-[paid=true]:text-[#91a179]" data-paid={paid}><Package size={21} strokeWidth={1.3} aria-hidden="true" /></span><div><Link className="co-reference-link text-[11px] font-medium tracking-[.1px] text-[#805464] hover:text-[#873f52] hover:underline! hover:underline-offset-4" to={`/customer/orders/${order.id}`}>{order.number}</Link><span className="co-order-note inline-flex items-center gap-[6px] text-[10px] text-[#a58959] data-[paid=true]:text-[#85996c] max-[600px]:text-[9px]" data-paid={paid}>{paid ? "Payment received" : unpaid ? "Payment required" : "View order details"}</span></div></div></th>
     <td><span className="co-order-date inline-flex items-center gap-[7px] whitespace-nowrap text-[#8d747e] [&_svg]:text-[#b49b8e]"><CalendarDays size={14} aria-hidden="true" />{hasDate ? <time dateTime={order.createdAt}>{date(order.createdAt)}</time> : "Date unavailable"}</span></td>
-    <td><OrderBadge value={order.status} /></td>
+    <td><OrderBadge value={customerOrderStatus(order)} /></td>
     <td><OrderBadge value={order.paymentStatus} payment /></td>
     <td className="co-amount-cell [&&]:font-serif [&&]:text-right! [&&]:text-[20px]! [&&]:leading-[1.4] [&&]:whitespace-nowrap [&&]:text-[#895166]! [&&]:tabular-nums">{money(order.total)}</td>
     <td className="co-action-cell [&&]:text-right!"><Link className={`co-order-action inline-flex min-h-[38px] items-center justify-center gap-4 rounded-md border border-[#e5cfd7] bg-white px-3 py-[9px] text-[10px] font-medium leading-[1.5] whitespace-nowrap text-[#965d72] hover:border-[#bb8699] hover:bg-[#fbf0f3] max-[600px]:gap-[10px]${unpaid ? " co-action-primary border-[#873f52]! bg-[#873f52]! text-white! hover:border-[#723247]! hover:bg-[#723247]! hover:text-white!" : ""}`} to={`/customer/orders/${order.id}`} aria-label={`${unpaid ? "Review and pay for" : "View details for"} ${order.number}`}>{unpaid ? "Review & pay" : "View order"}<ArrowUpRight size={15} aria-hidden="true" /></Link></td>

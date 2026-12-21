@@ -38,6 +38,15 @@ refreshes an expired access token through the existing refresh operation and ret
 | PATCH     | `/:resource/:id`                           | Edit a category, subcategory, coupon or offer; updated-at check where the schema supplies it              |
 | GET / PUT | `/settings`                                | General platform settings, with audited writes                                                            |
 
+Admin Settings includes `bookingPlatformFeeAmount`: a fixed INR amount added once
+to each new rental or booking, including package bookings. The settings endpoint
+accepts a number or decimal string from 0 to 100000000 with at most two decimal
+places. An absent setting defaults to 0; omitting it from an update preserves the
+current amount. Purchase orders do not include this fee. Booking previews return
+`platformFee` and include it in `total`; a fee change invalidates an earlier
+checkout review. Submitted bookings retain their fee in `Booking.PlatformFee`
+and their price snapshot, so later settings changes do not reprice them.
+
 Resources: customers, vendors, applications, documents, categories, sub-categories,
 services, bookings, quotations, payments, refunds, payouts, commission, reviews,
 wishlists, messages, notifications, coupons, offers, events, guests, media, audit-logs.

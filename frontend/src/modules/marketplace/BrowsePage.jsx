@@ -292,6 +292,7 @@ function FilterDrawer({ children, close, reset, canReset, total }) {
   );
 }
 export default function BrowsePage({ embedded = false }) {
+  const navigate = useNavigate();
   const selectedLocation = useSelectedLocation();
   const [params, setParams] = useSearchParams(),
     location = useLocation(),

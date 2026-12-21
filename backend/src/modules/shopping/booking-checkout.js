@@ -9,6 +9,7 @@ import { capacity } from "./booking-capacity.js";
 import { assertAllowed, fail } from "./commerce.policy.js";
 import { categoryOptions } from "./configuration.js";
 import { assertAccess } from "../vendors/access.service.js";
+import { bookingPlatformFee } from "../bookings/platform-fee.js";
 export const bookingCheckoutInput = z
   .object({
     serviceId: z.guid(),
@@ -109,7 +110,8 @@ export async function bookingCheckout(input, ctx, submit = false) {
       taxMinor = Math.round(
         (subtotalMinor * Number(d.pricing?.taxRate || 0)) / 100,
       );
-    const total = (subtotalMinor + taxMinor) / 100;
+    const platformFee = await bookingPlatformFee(tx);
+    const total = (subtotalMinor + taxMinor + Math.round(platformFee * 100)) / 100;
     if (total > 1e8) fail("Booking total is outside supported limits.");
     const snapshot = {
       source: "Commerce",
@@ -128,6 +130,7 @@ export async function bookingCheckout(input, ctx, submit = false) {
       },
       subtotal: subtotalMinor / 100,
       tax: taxMinor / 100,
+      platformFee,
       discount: 0,
       total,
       advance: (Math.round(Math.min(config.advance, price) * 100) * body.quantity) / 100,
@@ -145,6 +148,7 @@ export async function bookingCheckout(input, ctx, submit = false) {
         price,
         subtotal: snapshot.subtotal,
         tax: snapshot.tax,
+        platformFee,
         total,
         advance: snapshot.advance,
         remaining: window.remaining,

@@ -84,3 +84,4 @@ venv/
 backend/tests/*
 !backend/tests/customer-checkout-read.test.js
 !backend/tests/mobile-phase5.test.js
+!backend/tests/booking-platform-fee.test.js

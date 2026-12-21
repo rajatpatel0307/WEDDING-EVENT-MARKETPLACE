@@ -48,7 +48,12 @@ const eligible =
   "s.IsActive=1 AND s.ApprovalStatus='Approved' AND c.IsActive=1 AND c.AllowBuyOnline=1 AND p.IsActive=1 AND p.IsPublished=1 AND v.IsActive=1 AND v.VerificationStatus='Approved' AND u.IsActive=1 AND u.IsBlocked=0 AND u.IsEmailVerified=1";
 async function product(serviceId, tx) {
   const [p] = await repo.select(
-    `SELECT p.*,s.DetailsJson,s.ServiceName,v.BusinessName FROM dbo.Products p WITH(UPDLOCK,HOLDLOCK) JOIN dbo.Services s ON s.ServiceId=p.ServiceId JOIN dbo.Categories c ON c.CategoryId=s.CategoryId JOIN dbo.Vendors v ON v.VendorId=p.VendorId JOIN dbo.Users u ON u.UserId=v.UserId WHERE s.ServiceId=:serviceId AND ${eligible}`,
+    `SELECT p.*,s.DetailsJson,s.ServiceName,v.BusinessName,
+      (SELECT TOP (1) m.MediaUrl FROM dbo.Media m
+       WHERE m.EntityId=s.ServiceId AND LOWER(m.EntityType)='service'
+         AND m.MediaType='Image' AND m.UploadStatus='Ready' AND m.DeletedAt IS NULL
+       ORDER BY m.IsPrimary DESC,m.SortOrder,m.MediaId) AS CartImage
+     FROM dbo.Products p WITH(UPDLOCK,HOLDLOCK) JOIN dbo.Services s ON s.ServiceId=p.ServiceId JOIN dbo.Categories c ON c.CategoryId=s.CategoryId JOIN dbo.Vendors v ON v.VendorId=p.VendorId JOIN dbo.Users u ON u.UserId=v.UserId WHERE s.ServiceId=:serviceId AND ${eligible}`,
     { serviceId },
     tx,
   );
@@ -157,6 +162,7 @@ const safeLine = (r) => ({
   id: r.ServiceId,
   productId: r.ProductId,
   name: r.ProductName,
+  image: r.CartImage || r.ImageUrl || null,
   price: Number(r.UnitPrice),
   quantity: r.Quantity,
   stock: r.available,
@@ -172,15 +178,19 @@ export async function cart(ctx) {
   const { id } = scope(ctx);
   return repo.transaction(async (tx) => {
     await cartId(id, tx);
+    const [pendingCheckout] = await repo.select(
+      "SELECT TOP(1) OrderId AS id,OrderNumber AS number,TotalAmount AS total FROM dbo.Orders WHERE CustomerId=:id AND PaymentStatus<>'Paid' AND StockReserved=1 AND OrderStatus<>'Cancelled' ORDER BY CreatedAt DESC,OrderId",
+      { id }, tx,
+    );
     const lines = await cartLines(id, tx, false),
       valid = lines.length && lines.every((r) => !r.unavailable);
-    if (!valid) return { lines: lines.map(safeLine) };
+    if (!valid) return { lines: lines.map(safeLine), pendingCheckout: pendingCheckout || null };
     try {
       const totals = sellingTotals(lines);
-      return { ...totals, lines: totals.lines.map(safeLine) };
+      return { ...totals, lines: totals.lines.map(safeLine), pendingCheckout: pendingCheckout || null };
     } catch (error) {
       if (error.status !== 400) throw error;
-      return { lines: lines.map(safeLine), checkoutError: error.message };
+      return { lines: lines.map(safeLine), checkoutError: error.message, pendingCheckout: pendingCheckout || null };
     }
   });
 }
@@ -276,7 +286,7 @@ export async function purchase(input, ctx) {
           VendorId: r.VendorId,
           ProductNameSnapshot: r.ProductName,
           SKUSnapshot: r.SKU,
-          ImageSnapshot: r.ImageUrl,
+          ImageSnapshot: r.CartImage || r.ImageUrl || null,
           DescriptionSnapshot: r.Description || null,
           UnitPrice: r.UnitPrice,
           Quantity: r.Quantity,
@@ -288,7 +298,7 @@ export async function purchase(input, ctx) {
       );
     for (const vendorId of new Set(q.lines.map(line => line.VendorId)))
       await repo.insert({ table: "ProductOrderHistory", id: "HistoryId" }, {
-        HistoryId: randomUUID(), OrderId: orderId, VendorId: vendorId, ActorId: id, Status: "Pending", Note: "Order received.",
+        HistoryId: randomUUID(), OrderId: orderId, VendorId: vendorId, ActorId: id, Status: "Pending", Note: "Checkout started. Awaiting verified payment; order not yet placed.",
       }, tx);
     await repo.select(
       "DELETE i FROM dbo.CartAndProducts i JOIN dbo.Cart c ON c.CartId=i.CartId WHERE c.CustomerId=:id",
@@ -452,7 +462,7 @@ export async function settleProductPayment(paymentId, gatewayOrderId) {
         HistoryId: randomUUID(),
         OrderId: p.OrderId,
         Status: "Confirmed",
-        Note: "Captured payment verified with Razorpay.",
+        Note: "Payment verified with Razorpay. Order placed and confirmed.",
       },
       tx,
     );
@@ -540,7 +550,7 @@ export async function orders(ctx, role = "Customer") {
         ? "EXISTS(SELECT 1 FROM dbo.OrderLineItems i WHERE i.OrderId=o.OrderId AND i.VendorId=:owner)"
         : "1=1";
   return repo.select(
-    `SELECT TOP(200) o.OrderId AS id,o.OrderNumber AS number,o.TotalAmount AS total,o.OrderStatus AS status,o.PaymentStatus AS paymentStatus,o.CreatedAt AS createdAt FROM dbo.Orders o WHERE ${where} ORDER BY o.CreatedAt DESC`,
+    `SELECT TOP(200) o.OrderId AS id,o.OrderNumber AS number,o.TotalAmount AS total,o.OrderStatus AS status,o.PaymentStatus AS paymentStatus,o.CreatedAt AS createdAt FROM dbo.Orders o WHERE ${where} AND o.PaymentStatus='Paid' ORDER BY o.CreatedAt DESC`,
     { owner },
   );
 }

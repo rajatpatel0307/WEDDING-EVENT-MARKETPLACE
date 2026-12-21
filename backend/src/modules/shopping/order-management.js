@@ -38,7 +38,7 @@ const groupStatus = `CASE WHEN SUM(CASE WHEN i.FulfillmentStatus='Cancelled' THE
   WHEN SUM(CASE WHEN i.FulfillmentStatus='OutForDelivery' THEN 1 ELSE 0 END)>0 THEN 'OutForDelivery' ELSE 'Delivered' END`;
 function listSource(role) {
   return `FROM dbo.Orders o JOIN dbo.Users customer ON customer.UserId=o.CustomerId
-    OUTER APPLY(SELECT STRING_AGG(CONVERT(nvarchar(max),i.ProductNameSnapshot),', ') AS items,SUM(i.Quantity) AS quantity,
+    OUTER APPLY(SELECT STRING_AGG(CONVERT(nvarchar(max),i.ProductNameSnapshot),', ') AS items,SUM(i.Quantity) AS quantity,COUNT(*) AS lineCount,
       SUM(i.UnitPrice*i.Quantity) AS subtotal,SUM(i.LineTotal) AS total,${groupStatus} AS status
       FROM dbo.OrderLineItems i WHERE i.OrderId=o.OrderId ${role === "Vendor" ? "AND i.VendorId=:owner" : ""}) item
     OUTER APPLY(SELECT STRING_AGG(CONVERT(nvarchar(max),v.BusinessName),', ') AS names FROM dbo.Vendors v
@@ -49,17 +49,29 @@ export async function listOrders(input, ctx, role) {
   const { owner } = access(ctx, role), query = orderQuery.parse(input);
   const params = { owner, q: literal(query.q), status: query.status, paymentStatus: query.paymentStatus,
     vendor: role === "Admin" ? query.vendor || null : null, ...dateBounds(query.from, query.to), offset: (query.page - 1) * query.pageSize, size: query.pageSize };
-  const scope = `${scopeWhere(role)} AND item.quantity IS NOT NULL`;
+  // Unpaid rows reserve inventory for checkout; they become placed orders only
+  // after server-verified capture. Apply this to counts and summaries as well.
+  const scope = `${scopeWhere(role)} AND o.PaymentStatus='Paid' AND item.quantity IS NOT NULL`;
   const where = `${scope} AND (:q = '%%' OR o.OrderNumber LIKE :q OR CONCAT(customer.FirstName,' ',customer.LastName) LIKE :q)
     AND (:status = '' OR item.status=:status) AND (:paymentStatus = '' OR o.PaymentStatus=:paymentStatus)
     AND (:from IS NULL OR o.CreatedAt>=:from) AND (:to IS NULL OR o.CreatedAt< :to)
     AND (:vendor IS NULL OR EXISTS(SELECT 1 FROM dbo.OrderLineItems vf WHERE vf.OrderId=o.OrderId AND vf.VendorId=:vendor))`;
   const source = listSource(role);
+  const preview = role === "Customer" ? `OUTER APPLY(
+    SELECT TOP (1) i.ProductNameSnapshot AS name,COALESCE(NULLIF(i.ImageSnapshot,''),photo.MediaUrl) AS image,v.BusinessName AS vendor
+    FROM dbo.OrderLineItems i JOIN dbo.Products p ON p.ProductId=i.ProductId
+    LEFT JOIN dbo.Vendors v ON v.VendorId=i.VendorId
+    OUTER APPLY(SELECT TOP (1) m.MediaUrl FROM dbo.Media m
+      WHERE m.EntityId=p.ServiceId AND LOWER(m.EntityType)='service' AND m.MediaType='Image'
+        AND m.UploadStatus='Ready' AND m.DeletedAt IS NULL
+      ORDER BY m.IsPrimary DESC,m.SortOrder,m.MediaId) photo
+    WHERE i.OrderId=o.OrderId ORDER BY i.CreatedAt,i.ItemId) preview` : "";
   const [count] = await repo.select(`SELECT COUNT_BIG(*) AS total ${source} WHERE ${where}`, params);
   const rows = await repo.select(`SELECT o.OrderId AS id,o.OrderNumber AS number,CONCAT(customer.FirstName,' ',customer.LastName) AS customer,
+    ${role === "Customer" ? "preview.name,preview.image,preview.vendor AS itemVendor,item.lineCount," : ""}
     item.items,item.quantity,vendors.names AS vendor,o.CreatedAt AS createdAt,item.status,o.PaymentStatus AS paymentStatus,
     ${role === "Vendor" ? "item.total-ROUND(o.DiscountAmount*item.subtotal/NULLIF(o.Subtotal,0),2)" : "o.TotalAmount"} AS total,
-    o.StatusVersion AS version,o.StatusUpdatedAt AS statusUpdatedAt ${source} WHERE ${where}
+    o.StatusVersion AS version,o.StatusUpdatedAt AS statusUpdatedAt ${source} ${preview} WHERE ${where}
     ORDER BY o.CreatedAt DESC,o.OrderId OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY`, params);
   const [summary] = await repo.select(`SELECT COUNT_BIG(*) AS total,${orderStatuses.map(status => `COALESCE(SUM(CASE WHEN item.status='${status}' THEN 1 ELSE 0 END),0) AS [${status.toLowerCase()}]`).join(",")}
     ${source} WHERE ${scope}`, { owner });

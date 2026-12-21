@@ -84,6 +84,7 @@ export default function ServiceInquiryForm({
             Subtotal {money(preview.subtotal)} · Discount{" "}
             {money(preview.discount)} · Tax {money(preview.tax)}
           </p>
+          <p className="my-2">Platform fee {money(preview.platformFee)}</p>
           <p className="my-2 font-semibold">
             Total {money(preview.total)} · Advance {money(preview.advance)}
           </p>

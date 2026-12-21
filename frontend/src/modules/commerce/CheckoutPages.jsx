@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
+  useLocation,
   useNavigate,
   useParams,
   useSearchParams,
@@ -91,6 +92,12 @@ function Totals({ data }) {
         <span>Tax</span>
         <span>{money(data.tax)}</span>
       </div>
+      {data.platformFee != null && (
+        <div className="commerce-line flex justify-between gap-4 border-b border-[#edf0e9] py-[15px]">
+          <span>Platform fee</span>
+          <span>{money(data.platformFee)}</span>
+        </div>
+      )}
       <p className="commerce-total my-5 text-[21px] font-semibold">Total {money(data.total)}</p>
     </>
   );
@@ -349,6 +356,7 @@ function BookingForm({ id, packageId }) {
                     <p className="mb-4 text-[10px] text-[#a18b94]!">{preview.remaining} available before this request</p>
                     <dl className="m-0 border-t border-[#eee5de] pt-4 text-[11px] [&>div]:mb-3 [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&_dt]:text-[#a18b94] [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-medium">
                       <div><dt>Subtotal</dt><dd>{money(preview.subtotal)}</dd></div>{preview.shipping != null && <div><dt>Delivery charges</dt><dd>{money(preview.shipping)}</dd></div>}<div><dt>Tax</dt><dd>{money(preview.tax)}</dd></div>
+                      <div><dt>Platform fee</dt><dd>{money(preview.platformFee)}</dd></div>
                       <div className="border-t border-[#eee5de] pt-3 text-sm"><dt className="font-semibold text-[#71545f]!">Booking total</dt><dd className="text-[#8c414e]">{money(preview.total)}</dd></div>
                     </dl>
                     <p className="mt-3 rounded-lg bg-[#faf6f0] px-3 py-[10px] text-[10px] leading-[1.8] text-[#9a8270]!">Advance available: <strong>{money(preview.advance)}</strong>. Track your remaining balance in My Bookings.</p>
@@ -469,7 +477,7 @@ function CartFlow({ checkout }) {
         reviewToken: preview.reviewToken,
         termsAccepted: accepted,
       });
-      navigate(`/customer/orders/${r.id}`);
+      navigate(`/customer/checkout/payment/${r.id}`, { state: { openPayment: true } });
     } catch (e) {
       setError(e.message);
       setPreview(null);
@@ -524,6 +532,10 @@ function CartFlow({ checkout }) {
       )}
       {error && <p role="alert" className="my-3 rounded-lg bg-[#fff0eb] p-[13px] text-[13px] whitespace-pre-wrap text-[#994a42]!">{error}</p>}
       {state.data.checkoutError && <p role="alert" className="my-3 rounded-lg bg-[#fff0eb] p-[13px] text-[13px] whitespace-pre-wrap text-[#994a42]!">{state.data.checkoutError}</p>}
+      {state.data.pendingCheckout && <section className="my-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#eae2de] bg-white p-5" aria-label="Incomplete payment">
+        <div><h2 className="text-lg font-semibold">Payment not completed</h2><p className="mt-1 text-xs text-[#827477]">Your order has not been placed. You can resume your saved checkout for {money(state.data.pendingCheckout.total)}.</p></div>
+        <Link to={`/customer/checkout/payment/${state.data.pendingCheckout.id}`} state={{ openPayment: true }} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#8c414e] px-4 py-3 text-xs font-medium text-white">Resume payment <ArrowRight size={15} /></Link>
+      </section>}
       {!lines.length ? (
         <section className="flex flex-col items-center gap-[15px] rounded-xl border border-[#eae2de] bg-[#fffdfa] px-6 py-16 text-center max-[520px]:px-[18px] max-[520px]:py-11">
           <span className="mb-[10px] grid size-[85px] place-items-center rounded-full bg-[#f6eaec] text-[#b2838d]"><ShoppingBag size={36} strokeWidth={1.3} /></span>
@@ -601,7 +613,7 @@ function CartFlow({ checkout }) {
                     I have reviewed the order and delivery details.
                   </label>
                   <button type="button" className="flex min-h-[46px] w-full items-center justify-center gap-[10px] rounded-[7px] border border-[#8c414e] bg-[#8c414e] px-[18px] py-[11px] text-xs font-medium text-white enabled:hover:border-[#74333f] enabled:hover:bg-[#74333f] disabled:cursor-not-allowed disabled:opacity-45" disabled={pending || !accepted || blocked} onClick={confirm}>
-                    {busy ? "Creating order..." : "Continue to payment"} <ArrowRight size={16} />
+                    {busy ? "Opening payment..." : "Continue to payment"} <ArrowRight size={16} />
                   </button>
                 </>
               ) : (
@@ -675,6 +687,7 @@ async function payOrder(id, user) {
 export function PurchaseOrder() {
   const { id } = useParams(),
     { user, notify } = useAuth(),
+    location = useLocation(),
     navigate = useNavigate(),
     [version, setVersion] = useState(0),
     state = useCustomerData(`/orders/${id}`, version),
@@ -684,6 +697,8 @@ export function PurchaseOrder() {
   const [invoiceBusy, setInvoiceBusy] = useState(false);
   const [invoiceError, setInvoiceError] = useState("");
   const [reviewItem, setReviewItem] = useState(null);
+  const paymentRequested = useRef(null);
+  const paymentBusy = useRef(false);
   useOrderUpdates(state.retry, id);
   useEffect(() => { setInvoiceError(""); setReviewItem(null); }, [id]);
   async function downloadInvoice() {
@@ -699,7 +714,9 @@ export function PurchaseOrder() {
       setInvoiceBusy(false);
     }
   }
-  async function action(pay) {
+  const action = useCallback(async (pay) => {
+    if (paymentBusy.current) return;
+    paymentBusy.current = true;
     setBusy(true);
     setError("");
     setNotice("");
@@ -715,16 +732,30 @@ export function PurchaseOrder() {
       }
       setNotice(
         r.closed
-          ? "Checkout closed. Check server status if money was deducted."
+          ? "Payment not completed. Your order will be placed only after payment is verified. If money was deducted, refresh payment status before retrying."
           : r.message || "Payment status checked.",
       );
       setVersion((v) => v + 1);
     } catch (e) {
       setError(e.message);
     } finally {
+      paymentBusy.current = false;
       setBusy(false);
     }
-  }
+  }, [id, user, notify, navigate]);
+  useEffect(() => {
+    if (!location.state?.openPayment || paymentRequested.current === id ||
+        state.loading || state.error || state.data?.id?.toLowerCase() !== id.toLowerCase()) return;
+    paymentRequested.current = id;
+    // Consume this request before opening checkout so refreshes and retries do not reopen it.
+    navigate(location.pathname, {
+      replace: true,
+      state: { ...location.state, openPayment: false },
+    });
+    if (state.data.paymentStatus !== "Paid" && state.data.status !== "Cancelled") {
+      action(true);
+    }
+  }, [id, location.pathname, location.state, navigate, state.loading, state.error, state.data, action]);
   if (state.error) return <ErrorView error={state.error} retry={state.retry} />;
   if (!state.data || state.data.id?.toLowerCase() !== id.toLowerCase()) return <Loading />;
   return <><PurchaseOrderDetails

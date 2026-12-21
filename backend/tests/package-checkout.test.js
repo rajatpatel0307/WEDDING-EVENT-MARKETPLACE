@@ -16,7 +16,7 @@ function fixture(t) {
     DetailsJson: JSON.stringify({ offer: config, pricing: { taxRate: 18 } }) };
   const pack = { PackageId: packageId, PackageName: "Wedding full plan",
     Description: "A complete celebration", FinalPrice: "150000.00" };
-  const state = { pack, used: 0, access: "Approved" };
+  const state = { pack, used: 0, access: "Approved", platformFee: null };
   const ctx = { auth: { user: { id: randomUUID(), active: true, emailVerified: true,
     roles: [{ code: "CUSTOMER", active: true }] } } };
   const body = { serviceId, packageId, quantity: 1, date: "2090-01-01", idempotencyKey: randomUUID() };
@@ -24,6 +24,7 @@ function fixture(t) {
   t.mock.method(sequelize, "query", async (sql, { replacements: r }) => {
     if (sql.startsWith("DECLARE")) return [];
     if (sql.includes("CommerceRequestHash")) return [];
+    if (sql.includes("bookingPlatformFeeAmount")) return state.platformFee === null ? [] : [{ SettingValue: state.platformFee }];
     if (sql.startsWith("SELECT s.*")) return [service];
     if (sql.includes("FROM dbo.ServicePackages")) {
       assert.equal(r.serviceId, serviceId);
@@ -63,6 +64,27 @@ test("ordinary service checkout keeps the service offer price", async (t) => {
   assert.equal(preview.price, 1);
   assert.equal(preview.total, 1.18);
   assert.equal(preview.package, undefined);
+  assert.equal(preview.platformFee, 0);
+});
+
+test("the fixed platform fee is added to the package booking total", async (t) => {
+  const { body, ctx, state } = fixture(t);
+  state.platformFee = "49.95";
+  const preview = await bookingCheckout(body, ctx);
+  assert.equal(preview.platformFee, 49.95);
+  assert.equal(preview.subtotal, 150000);
+  assert.equal(preview.tax, 27000);
+  assert.equal(preview.total, 177049.95);
+});
+
+test("changing the platform fee requires a fresh checkout review", async (t) => {
+  const { body, ctx, state } = fixture(t);
+  state.platformFee = "25";
+  const preview = await bookingCheckout(body, ctx);
+  state.platformFee = "50";
+  await assert.rejects(() => bookingCheckout({ ...body, termsAccepted: true,
+    reviewToken: preview.reviewToken }, ctx, true), /Review the current booking summary/);
+  await assert.rejects(() => bookingCheckout({ ...body, platformFee: 0 }, ctx), /Unrecognized key/);
 });
 
 test("missing, inactive or unrelated packages cannot fall back to the cheaper service", async (t) => {

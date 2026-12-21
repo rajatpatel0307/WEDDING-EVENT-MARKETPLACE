@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {orderStatusOptions,orderStatusLabels} from '../src/modules/commerce/order-status.js';
+import {customerOrderStatus,orderStatusOptions,orderStatusLabels} from '../src/modules/commerce/order-status.js';
 import {vendorNavigation} from '../src/modules/vendor/navigation.js';
 import {adminNavigation} from '../src/modules/admin/navigation.js';
 test('order status controls expose only valid paid transitions and lock terminal states',()=>{
@@ -18,4 +18,12 @@ test('order status controls expose only valid paid transitions and lock terminal
 });
 test('both vendor and admin navigation expose their dedicated orders page',()=>{
   for(const navigation of [vendorNavigation,adminNavigation]) assert.ok(navigation.flatMap(group=>group.items).some(([path])=>path==='orders'));
+});
+
+test('customer confirmation requires verified payment and preserves subsequent fulfillment progress',()=>{
+  assert.equal(customerOrderStatus({status:'Pending',paymentStatus:'Paid'}),'Confirmed');
+  for (const paymentStatus of ['Pending','Failed',undefined])
+    assert.equal(customerOrderStatus({status:'Pending',paymentStatus}),'Pending');
+  for (const status of ['Processing','Shipped','OutForDelivery','Delivered','Cancelled'])
+    assert.equal(customerOrderStatus({status,paymentStatus:'Paid'}),status);
 });

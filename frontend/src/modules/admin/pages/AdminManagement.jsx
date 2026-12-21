@@ -9,6 +9,7 @@ import FinanceCards from "../components/FinanceCards";
 import { adminRequest } from "../api";
 import { useAuth } from "../../../context/AuthContext";
 import AdminTable, { ErrorState, Skeleton } from "../components/AdminTable";
+import { publicSite } from "../../../config/site";
 function Settings() {
   const { notify } = useAuth(),
     [values, setValues] = useState(null),
@@ -48,7 +49,7 @@ function Settings() {
         <span className="grid size-[44px] shrink-0 place-items-center rounded-[12px] border border-[#dfe8d8] bg-white text-[#63835b] shadow-[0_2px_6px_#24483d04]" aria-hidden="true"><SlidersHorizontal size={21} strokeWidth={1.6} /></span>
         <div>
           <h2 className="m-0! text-[18px]! font-semibold tracking-[-0.3px] text-[#304b39]" id="general-settings-heading">General settings</h2>
-          <p className="mt-[4px] mb-0 text-[12px]! leading-[1.7] text-[#657a68]!">Fine-tune your marketplace identity and reporting preferences.</p>
+          <p className="mt-[4px] mb-0 text-[12px]! leading-[1.7] text-[#657a68]!">Manage your marketplace identity, booking platform fee and reporting preferences.</p>
         </div>
       </header>
       {error && <div className="px-[24px] pt-[20px] max-[600px]:px-[20px]"><ErrorState error={error} retry={() => { setError(null); setRevision(v => v + 1); }} /></div>}
@@ -73,9 +74,14 @@ export function SettingsForm({ values, busy = false, onSubmit }) {
           </label>
           <label className="block text-[12px] font-medium text-[#3f5b45]">
             <span className="mb-[8px] flex items-center gap-[6px]"><Mail size={13} strokeWidth={1.6} aria-hidden="true" />Support email</span>
-            <input className="min-h-[44px] w-full! rounded-[9px]! border-[#dce6dc]! bg-white px-[13px]! py-[10px]! text-[13px]! placeholder:text-[#80917d] focus:border-[#83ad9e]!" name="supportEmail" type="email" defaultValue={values.supportEmail || ""} placeholder="support@example.com" required maxLength={320} autoComplete="email" aria-describedby="support-email-hint" />
+            <input className="min-h-[44px] w-full! rounded-[9px]! border-[#dce6dc]! bg-white px-[13px]! py-[10px]! text-[13px]! placeholder:text-[#80917d] focus:border-[#83ad9e]!" name="supportEmail" type="email" defaultValue={values.supportEmail || publicSite.email} placeholder={publicSite.email} required maxLength={320} autoComplete="email" aria-describedby="support-email-hint" />
           </label>
           <p className="mt-[8px] mb-0 text-[11px]! leading-[1.7] text-[#72816d]!" id="support-email-hint">Use an inbox your support team can access.</p>
+          <label className="mt-[20px] block text-[12px] font-medium text-[#3f5b45]">
+            <span className="mb-[8px] flex items-center gap-[6px]"><IndianRupee size={13} aria-hidden="true" />Rental and booking platform fee (INR)</span>
+            <input className="min-h-[44px] w-full! rounded-[9px]! border-[#dce6dc]! bg-white px-[13px]! py-[10px]! text-[13px]! focus:border-[#83ad9e]!" name="bookingPlatformFeeAmount" type="number" min="0" max="100000000" step="0.01" defaultValue={values.bookingPlatformFeeAmount ?? "0"} required aria-describedby="booking-platform-fee-hint" />
+          </label>
+          <p className="mt-[8px] mb-0 text-[11px]! leading-[1.7] text-[#72816d]!" id="booking-platform-fee-hint">A fixed amount added once to each new rental or booking total. Purchase orders are excluded. Set to 0 to disable. Existing bookings keep their recorded fee.</p>
         </section>
         <section className="min-w-0 rounded-[14px] border border-[#e6ecdf] bg-[#f8faf5] p-[20px]" aria-labelledby="reporting-preferences-heading">
           <div className="mb-[18px] flex items-start gap-[10px]">
