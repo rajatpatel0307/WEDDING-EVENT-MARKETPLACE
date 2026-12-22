@@ -181,6 +181,12 @@ class ServiceCard extends ConsumerWidget {
       boxShadow: AppShadows.card,
     ),
     child: Card(
+      shape: home
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: AppColors.homeBorder),
+            )
+          : null,
       child: InkWell(
         onTap: onTap,
         child: Column(
@@ -191,7 +197,8 @@ class ServiceCard extends ConsumerWidget {
                 MarketplaceNetworkImage(
                   url: listing.image,
                   label: listing.name,
-                  aspectRatio: home ? 1.8 : 1.5,
+                  aspectRatio: home ? 1.4 : 1.5,
+                  iconOnlyFallback: home,
                 ),
                 if (!home)
                   Positioned(
@@ -217,7 +224,7 @@ class ServiceCard extends ConsumerWidget {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.all(7),
+              padding: EdgeInsets.all(home ? 11 : 7),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -229,8 +236,9 @@ class ServiceCard extends ConsumerWidget {
                         .toUpperCase(),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 8,
+                    style: TextStyle(
+                      fontSize: home ? 8.5 : 8,
+                      fontWeight: home ? FontWeight.w600 : FontWeight.w400,
                       letterSpacing: .6,
                       color: AppColors.eyebrow,
                     ),
@@ -240,12 +248,20 @@ class ServiceCard extends ConsumerWidget {
                     listing.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.display.copyWith(
-                      fontSize: AppTypography.cardTitle,
-                      fontWeight: FontWeight.bold,
-                      height: 1.375,
-                      color: AppColors.homeText,
-                    ),
+                    style: home
+                        ? const TextStyle(
+                            fontFamily: AppTypography.sans,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            height: 1.4,
+                            color: AppColors.heading,
+                          )
+                        : AppTypography.display.copyWith(
+                            fontSize: AppTypography.cardTitle,
+                            fontWeight: FontWeight.bold,
+                            height: 1.375,
+                            color: AppColors.homeText,
+                          ),
                   ),
                   if (listing.city?.isNotEmpty ?? false)
                     Padding(
@@ -262,8 +278,8 @@ class ServiceCard extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               listing.city!,
-                              style: const TextStyle(
-                                fontSize: 10,
+                              style: TextStyle(
+                                fontSize: home ? 11 : 10,
                                 height: 1.375,
                                 color: AppColors.muted,
                               ),
@@ -278,7 +294,7 @@ class ServiceCard extends ConsumerWidget {
                       child: RatingWidget(
                         rating: listing.rating,
                         reviews: listing.reviews,
-                        stacked: home,
+                        stacked: false,
                       ),
                     ),
                   if (listing.capacity != null)
@@ -436,9 +452,15 @@ class VendorCard extends StatelessWidget {
 }
 
 class PackageCard extends StatelessWidget {
-  const PackageCard({super.key, required this.listing, required this.onTap});
+  const PackageCard({
+    super.key,
+    required this.listing,
+    required this.onTap,
+    this.home = false,
+  });
   final MarketplaceListing listing;
   final VoidCallback onTap;
+  final bool home;
   @override
   Widget build(BuildContext context) => Card(
     child: InkWell(
@@ -452,7 +474,7 @@ class PackageCard extends StatelessWidget {
             aspectRatio: 1.8,
           ),
           Padding(
-            padding: const EdgeInsets.all(7),
+            padding: EdgeInsets.all(home ? 11 : 7),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -467,7 +489,16 @@ class PackageCard extends StatelessWidget {
                 const SizedBox(height: 3.5),
                 Text(
                   listing.name,
-                  style: AppTypography.display.copyWith(fontSize: 12.25),
+                  maxLines: home ? 2 : null,
+                  overflow: home ? TextOverflow.ellipsis : TextOverflow.clip,
+                  style: home
+                      ? const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          height: 1.4,
+                          color: AppColors.heading,
+                        )
+                      : AppTypography.display.copyWith(fontSize: 12.25),
                 ),
                 const SizedBox(height: 3.5),
                 PriceDisplay(value: listing.displayPrice),

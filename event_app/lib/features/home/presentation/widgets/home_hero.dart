@@ -19,77 +19,48 @@ class HomeHero extends StatelessWidget {
   final Widget? categoryPicker, locationPicker;
   final bool animate;
   final double? viewportHeight;
+
   @override
-  Widget build(BuildContext context) => Stack(
-    clipBehavior: Clip.hardEdge,
-    children: [
-      Positioned.fill(
-        child: _HeroVideo(
-          enabled: animate && !MediaQuery.disableAnimationsOf(context),
-        ),
-      ),
-      Positioned.fill(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                AppColors.background.withValues(alpha: .05),
-                Colors.black.withValues(alpha: .03),
-                AppColors.background,
-              ],
-              stops: const [0, .5, 1],
-            ),
-          ),
-        ),
-      ),
-      Positioned.fill(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              radius: 2.5,
-              colors: [
-                AppColors.amberInk.withValues(alpha: .2),
-                Colors.transparent,
-                AppColors.background.withValues(alpha: .9),
-              ],
-              stops: const [0, .55, 1],
-            ),
-          ),
-        ),
-      ),
-      ConstrainedBox(
-        constraints: BoxConstraints(
-          // Fit above the shell's bottom navigation and device safe areas.
-          minHeight: viewportHeight ?? MediaQuery.sizeOf(context).height * .85,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: Stack(
             children: [
-              Padding(
-                padding: EdgeInsets.only(
-                  top: MediaQuery.sizeOf(context).height * .165,
+              Positioned.fill(
+                child: _HeroVideo(
+                  enabled: animate && !MediaQuery.disableAnimationsOf(context),
                 ),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12.25,
-                        vertical: 3.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface.withValues(alpha: .85),
-                        borderRadius: AppRadius.pill,
-                        border: Border.all(
-                          color: AppColors.amberBorder.withValues(alpha: .9),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        AppColors.background.withValues(alpha: .96),
+                        AppColors.background.withValues(alpha: .82),
+                        AppColors.background.withValues(alpha: .28),
+                      ],
+                      stops: const [0, .5, 1],
+                    ),
+                  ),
+                ),
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: ((viewportHeight ?? 700) * .45).clamp(280, 350),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
                           const Icon(
                             AppIcons.flower,
@@ -97,146 +68,112 @@ class HomeHero extends StatelessWidget {
                             color: AppColors.amber,
                           ),
                           const SizedBox(width: 7),
-                          Flexible(
+                          Expanded(
                             child: Text(
                               'FOR YOUR BEAUTIFULLY EVER AFTER',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    fontSize: 11,
-                                    letterSpacing: 2.42,
-                                    color: AppColors.amberInk,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                              style: const TextStyle(
+                                fontSize: 9,
+                                height: 1.5,
+                                letterSpacing: 1.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.amberInk,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 17.5),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          const TextSpan(text: 'Plan your dream\n'),
-                          TextSpan(
-                            text: 'events.\n',
-                            style: const TextStyle(
-                              fontStyle: FontStyle.italic,
-                              color: AppColors.amberDark,
+                      const SizedBox(height: 16),
+                      Text.rich(
+                        const TextSpan(
+                          children: [
+                            TextSpan(text: 'Plan your dream\n'),
+                            TextSpan(
+                              text: 'events.\n',
+                              style: TextStyle(
+                                fontStyle: FontStyle.italic,
+                                color: AppColors.amberDark,
+                              ),
                             ),
-                          ),
-                          TextSpan(
-                            text: 'All in one place.',
-                            style: const TextStyle(
-                              fontStyle: FontStyle.italic,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineLarge
-                          ?.copyWith(color: AppColors.stoneInk),
-                    ),
-                    const SizedBox(height: 14),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        'Discover venues, fine caterers, floral decorators, and bespoke wedding cinematographers for a celebration that echoes your timeless story.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.stoneInk,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          height: 1.65,
-                          letterSpacing: .1,
-                          shadows: [
-                            Shadow(color: Color(0xE6FFFDFA), blurRadius: 6),
-                            Shadow(
-                              color: Color(0xCCFFFDFA),
-                              blurRadius: 2,
-                              offset: Offset(0, 1),
+                            TextSpan(
+                              text: 'All in one place.',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontStyle: FontStyle.italic,
+                                color: AppColors.primary,
+                              ),
                             ),
                           ],
                         ),
+                        style: AppTypography.display.copyWith(
+                          fontSize: 36,
+                          height: 1.12,
+                          letterSpacing: -1.1,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24.5),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _AmberButton(
-                            label: 'Explore vendors',
-                            onPressed: onExplore,
-                          ),
-                          const SizedBox(height: 10.5),
-                          OutlinedButton(
-                            onPressed: onVenue ?? onExplore,
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.surface.withValues(
-                                alpha: .85,
-                              ),
-                              foregroundColor: AppColors.stoneText,
-                              side: const BorderSide(
-                                color: AppColors.stoneBorder,
-                              ),
-                              shape: const StadiumBorder(),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'The people, places and little details for a celebration that feels like you.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.65,
+                          color: AppColors.homeText,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      LayoutBuilder(
+                        builder: (context, bounds) {
+                          final stacked =
+                              bounds.maxWidth < 280 ||
+                              MediaQuery.textScalerOf(context).scale(12) > 18;
+                          final buttons = [
+                            _AmberButton(
+                              label: 'Explore vendors',
+                              onPressed: onExplore,
                             ),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text('Find a venue'),
-                                SizedBox(width: 7),
-                                Icon(AppIcons.arrow, size: 16),
-                              ],
+                            OutlinedButton(
+                              onPressed: onVenue ?? onExplore,
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppColors.surface.withValues(
+                                  alpha: .9,
+                                ),
+                                foregroundColor: AppColors.homeText,
+                                minimumSize: const Size(44, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: const Text(
+                                'Find a venue',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 28, bottom: 24),
-                child: Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: .9),
-                    borderRadius: AppRadius.photo,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: .6),
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x66D6D3D1),
-                        blurRadius: 25,
-                        offset: Offset(0, 20),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _SearchSlot(
-                        label: 'YOUR WEDDING WISH LIST',
-                        icon: AppIcons.search,
-                        child: categoryPicker ?? const Text('All categories'),
-                      ),
-                      const SizedBox(height: 7),
-                      _SearchSlot(
-                        label: 'WHERE’S THE CELEBRATION?',
-                        icon: AppIcons.location,
-                        child: locationPicker ?? const Text('All locations'),
-                      ),
-                      const SizedBox(height: 7),
-                      _AmberButton(
-                        label: 'Let’s find it',
-                        onPressed: onSearch ?? onExplore,
-                        search: true,
-                        pill: false,
+                          ];
+                          return stacked
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    buttons[0],
+                                    const SizedBox(height: 10),
+                                    buttons[1],
+                                  ],
+                                )
+                              : Row(
+                                  children: [
+                                    Expanded(child: buttons[0]),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: buttons[1]),
+                                  ],
+                                );
+                        },
                       ),
                     ],
                   ),
@@ -245,8 +182,76 @@ class HomeHero extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    ],
+        const SizedBox(height: 14),
+        Container(
+          key: const ValueKey('home-search-panel'),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.homeBorder),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: .045),
+                blurRadius: 24,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Find your perfect match',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.heading,
+                ),
+              ),
+              const SizedBox(height: 14),
+              LayoutBuilder(
+                builder: (context, bounds) {
+                  final slots = [
+                    _SearchSlot(
+                      label: 'LOOKING FOR',
+                      icon: AppIcons.search,
+                      child: categoryPicker ?? const Text('All categories'),
+                    ),
+                    _SearchSlot(
+                      label: 'CELEBRATING IN',
+                      icon: AppIcons.location,
+                      child: locationPicker ?? const Text('All locations'),
+                    ),
+                  ];
+                  return MediaQuery.textScalerOf(context).scale(12) > 18
+                      ? Column(
+                          children: [
+                            slots[0],
+                            const SizedBox(height: 10),
+                            slots[1],
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: slots[0]),
+                            const SizedBox(width: 10),
+                            Expanded(child: slots[1]),
+                          ],
+                        );
+                },
+              ),
+              const SizedBox(height: 12),
+              _AmberButton(
+              label: 'Let’s find it',
+                onPressed: onSearch ?? onExplore,
+                search: true,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -261,16 +266,17 @@ class _SearchSlot extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8.75),
+    constraints: const BoxConstraints(minHeight: 64),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
     decoration: BoxDecoration(
-      color: AppColors.stoneSurface.withValues(alpha: .9),
-      borderRadius: AppRadius.card,
-      border: Border.all(color: AppColors.stoneBorder.withValues(alpha: .8)),
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.border),
     ),
     child: Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.amber),
-        const SizedBox(width: 10.5),
+        Icon(icon, size: 16, color: AppColors.amber),
+        const SizedBox(width: 8),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,13 +284,14 @@ class _SearchSlot extends StatelessWidget {
               Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 10,
-                  height: 1.6,
-                  color: AppColors.muted,
+                  fontSize: 8,
+                  height: 1.5,
+                  letterSpacing: .65,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: .5,
+                  color: AppColors.muted,
                 ),
               ),
+              const SizedBox(height: 3),
               child,
             ],
           ),
@@ -299,34 +306,39 @@ class _AmberButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.search = false,
-    this.pill = true,
   });
   final String label;
   final VoidCallback onPressed;
-  final bool search, pill;
+  final bool search;
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       gradient: const LinearGradient(
         colors: [AppColors.amber, AppColors.amberDark],
       ),
-      borderRadius: pill ? AppRadius.pill : AppRadius.card,
+      borderRadius: BorderRadius.circular(14),
     ),
     child: FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: Colors.transparent,
+        foregroundColor: AppColors.surface,
         shadowColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: pill ? AppRadius.pill : AppRadius.card,
-        ),
+        minimumSize: const Size(44, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
         children: [
-          Text(label),
-          const SizedBox(width: 7),
-          Icon(search ? AppIcons.search : AppIcons.arrow, size: 16),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          Icon(search ? AppIcons.search : AppIcons.arrow, size: 15),
         ],
       ),
     ),

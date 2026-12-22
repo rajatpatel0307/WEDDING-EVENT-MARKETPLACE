@@ -68,144 +68,117 @@ class HomeScreen extends ConsumerWidget {
               key: const PageStorageKey('home-scroll'),
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                Stack(
-                  children: [
-                    HomeHero(
-                      viewportHeight: viewport.maxHeight,
-                      animate: ref.watch(heroVideoEnabledProvider),
-                      onExplore: () => explore('vendors'),
-                      onVenue: venue,
-                      onSearch: () {
-                        final category = ref
-                            .read(exploreFiltersProvider)
-                            .category;
-                        ref
-                            .read(exploreFiltersProvider.notifier)
-                            .openCategory(category);
-                        context.go('/explore');
-                      },
-                      categoryPicker: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          key: const ValueKey('hero-category'),
-                          value:
-                              categories.any((c) => c.id == requestedCategory)
-                              ? requestedCategory
-                              : '',
-                          isDense: true,
-                          isExpanded: true,
-                          style: const TextStyle(
-                            fontFamily: AppTypography.sans,
-                            fontSize: 12,
-                            color: AppColors.stoneInk,
-                          ),
-                          icon: const Icon(AppIcons.chevron, size: 15),
-                          items: [
-                            DropdownMenuItem(
-                              value: '',
-                              child: Text(
-                                catalog.isLoading
-                                    ? 'Loading categories...'
-                                    : catalog.hasError
-                                    ? 'Categories unavailable'
-                                    : 'All categories',
-                              ),
-                            ),
-                            for (final c in categories)
-                              DropdownMenuItem(
-                                value: c.id,
-                                child: Text(
-                                  c.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: catalog.hasValue
-                              ? (value) => ref
-                                    .read(exploreFiltersProvider.notifier)
-                                    .update(category: value)
-                              : null,
-                        ),
+                const WebsiteHeader(),
+                HomeHero(
+                  viewportHeight: viewport.maxHeight,
+                  animate: ref.watch(heroVideoEnabledProvider),
+                  onExplore: () => explore('vendors'),
+                  onVenue: venue,
+                  onSearch: () {
+                    final category = ref.read(exploreFiltersProvider).category;
+                    ref
+                        .read(exploreFiltersProvider.notifier)
+                        .openCategory(category);
+                    context.go('/explore');
+                  },
+                  categoryPicker: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      key: const ValueKey('hero-category'),
+                      value: categories.any((c) => c.id == requestedCategory)
+                          ? requestedCategory
+                          : '',
+                      isDense: true,
+                      isExpanded: true,
+                      style: const TextStyle(
+                        fontFamily: AppTypography.sans,
+                        fontSize: 12,
+                        color: AppColors.stoneInk,
                       ),
-                      locationPicker: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          key: const ValueKey('hero-location'),
-                          value: cities.any((c) => c.id == selected?.id)
-                              ? selected!.id
-                              : '',
-                          isDense: true,
-                          isExpanded: true,
-                          style: const TextStyle(
-                            fontFamily: AppTypography.sans,
-                            fontSize: 12,
-                            color: AppColors.stoneInk,
+                      icon: const Icon(AppIcons.chevron, size: 15),
+                      items: [
+                        DropdownMenuItem(
+                          value: '',
+                          child: Text(
+                            catalog.isLoading
+                                ? 'Loading categories...'
+                                : catalog.hasError
+                                ? 'Categories unavailable'
+                                : 'All categories',
                           ),
-                          icon: const Icon(AppIcons.chevron, size: 15),
-                          items: [
-                            const DropdownMenuItem(
-                              value: '',
-                              child: Text('All locations'),
-                            ),
-                            for (final c in cities)
-                              DropdownMenuItem(
-                                value: c.id,
-                                child: Text(
-                                  '${c.city}, ${c.state}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: (value) => ref
-                              .read(selectedLocationProvider.notifier)
-                              .select(
-                                locations.asData?.value
-                                    .where((c) => c.id == value)
-                                    .firstOrNull,
-                              ),
                         ),
+                        for (final c in categories)
+                          DropdownMenuItem(
+                            value: c.id,
+                            child: Text(
+                              c.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: catalog.hasValue
+                          ? (value) => ref
+                                .read(exploreFiltersProvider.notifier)
+                                .update(category: value)
+                          : null,
+                    ),
+                  ),
+                  locationPicker: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      key: const ValueKey('hero-location'),
+                      value: cities.any((c) => c.id == selected?.id)
+                          ? selected!.id
+                          : '',
+                      isDense: true,
+                      isExpanded: true,
+                      style: const TextStyle(
+                        fontFamily: AppTypography.sans,
+                        fontSize: 12,
+                        color: AppColors.stoneInk,
                       ),
-                    ),
-                    const Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      child: WebsiteHeader(),
-                    ),
-                  ],
-                ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(14, 4.375, 14, 13.125),
-                  child: Text(
-                    'Thoughtfully chosen.    Beautifully connected.    Wholeheartedly celebrated.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: AppTypography.serif,
-                      fontFamilyFallback: ['Gelasio'],
-                      fontStyle: FontStyle.italic,
-                      fontSize: 9,
-                      color: Color(0xFF967B73),
+                      icon: const Icon(AppIcons.chevron, size: 15),
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('All locations'),
+                        ),
+                        for (final c in cities)
+                          DropdownMenuItem(
+                            value: c.id,
+                            child: Text(
+                              '${c.city}, ${c.state}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) => ref
+                          .read(selectedLocationProvider.notifier)
+                          .select(
+                            locations.asData?.value
+                                .where((c) => c.id == value)
+                                .firstOrNull,
+                          ),
                     ),
                   ),
                 ),
+                const HomeTrustStrip(),
                 _Section(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 35,
+                    horizontal: 16,
+                    vertical: 28,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const WebsiteSectionHeading(
-                        eyebrow: 'FIND YOUR OWN WAY TO CELEBRATE',
-                        title: 'A day that’s entirely you.',
-                        description: 'Explore the people and possibilities behind your celebration.',
+                      WebsiteSectionHeading(
+                        eyebrow: 'EVERY DETAIL, BEAUTIFULLY CONNECTED',
+                        title: 'Your celebration, your way.',
+                        description:
+                            'Find everything that makes your day yours.',
+                        actionLabel: 'All categories',
+                        onAction: () => context.push('/categories'),
                       ),
-                      WebsiteSectionLink(
-                        label: 'All categories',
-                        onPressed: () => context.push('/categories'),
-                      ),
-                      const SizedBox(height: 28),
                       collections.when(
                         loading: () => const LoadingSkeleton(
                           key: ValueKey('home-categories-loading'),
@@ -242,24 +215,19 @@ class HomeScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const WebsiteSectionHeading(
-                        eyebrow:
-                            'EVERY LOVE STORY DESERVES A BEAUTIFUL SETTING',
-                        title: 'Somewhere special. ',
-                        emphasis: 'Something unforgettable.',
-                        description: 'An intimate garden, a grand ballroom, a little magic under the stars. Find a place that feels like your story.',
+                      WebsiteSectionHeading(
+                        eyebrow: 'FIND YOUR SETTING',
+                        title: 'Places to fall in love with.',
+                        description:
+                            'Beautiful spaces for your kind of celebration.',
+                        actionLabel: 'View more venues',
+                        onAction: venue,
                       ),
                       collection(
                         (data) => _ListingCarousel(
                           scrollId: 'home-venues-${selected?.id ?? 'all'}',
                           items: data.venues,
                           empty: 'Beautiful spaces are on their way.',
-                        ),
-                      ),
-                      Center(
-                        child: WebsiteSectionLink(
-                          label: 'View more venues',
-                          onPressed: venue,
                         ),
                       ),
                     ],
@@ -271,11 +239,13 @@ class HomeScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const WebsiteSectionHeading(
-                        eyebrow: 'THE PEOPLE WHO MAKE IT SPECIAL',
-                        title: 'Your vision. ',
-                        emphasis: 'Your dream team.',
-                        description: 'The creatives, the detail lovers, the memory makers. Meet approved wedding professionals and find your perfect fit.',
+                      WebsiteSectionHeading(
+                        eyebrow: 'MEET YOUR PEOPLE',
+                        title: 'The team behind your day.',
+                        description:
+                            'Find professionals who understand your vision.',
+                        actionLabel: 'View more vendors',
+                        onAction: () => explore('vendors'),
                       ),
                       SingleChildScrollView(
                         key: const PageStorageKey('home-vendor-category-tabs'),
@@ -302,6 +272,18 @@ class HomeScreen extends ConsumerWidget {
                                         : AppColors.muted,
                                   ),
                                   showCheckmark: false,
+                                  selectedColor: AppColors.primary,
+                                  backgroundColor: AppColors.surface,
+                                  side: BorderSide(
+                                    color: vendorCategory == tab.id
+                                        ? AppColors.primary
+                                        : AppColors.border,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  shape: const StadiumBorder(),
                                   onSelected: (_) => ref
                                       .read(homeVendorCategoryProvider.notifier)
                                       .select(tab.id),
@@ -310,7 +292,7 @@ class HomeScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 21),
+                      const SizedBox(height: 18),
                       vendors.when(
                         loading: () => const LoadingSkeleton(count: 1),
                         error: (e, _) => ErrorState(
@@ -325,12 +307,6 @@ class HomeScreen extends ConsumerWidget {
                           empty: 'Your dream team is taking shape.',
                         ),
                       ),
-                      Center(
-                        child: WebsiteSectionLink(
-                          label: 'View more vendors',
-                          onPressed: () => explore('vendors'),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -339,11 +315,13 @@ class HomeScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const WebsiteSectionHeading(
-                        eyebrow: 'A LITTLE MORE, BEAUTIFULLY TOGETHER',
-                        title: 'Big-day plans. ',
-                        emphasis: 'Thoughtful packages.',
-                        description: 'Discover services brought together by our vendors. Explore the details and find a package that suits your celebration.',
+                      WebsiteSectionHeading(
+                        eyebrow: 'BEAUTIFULLY BUNDLED',
+                        title: 'More magic, brought together.',
+                        description:
+                            'Thoughtful packages for the moments that matter.',
+                        actionLabel: 'View more packages',
+                        onAction: () => explore('packages'),
                       ),
                       collection(
                         (data) => _ListingCarousel(
@@ -352,29 +330,13 @@ class HomeScreen extends ConsumerWidget {
                           empty: 'Thoughtful packages are being prepared.',
                         ),
                       ),
-                      Center(
-                        child: WebsiteSectionLink(
-                          label: 'View more packages',
-                          onPressed: () => explore('packages'),
-                        ),
-                      ),
                       const SizedBox(height: 21),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 17.5,
-                          vertical: 14,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF2EBE2),
-                          border: Border.all(color: const Color(0xFFE8DDD1)),
-                          borderRadius: AppRadius.card,
-                        ),
-                        child: const Text(
-                          'Every celebration is different. Review each package’s inclusions and exclusions before choosing.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF826B60),
-                          ),
+                      const Text(
+                        'Review each package’s inclusions before you choose.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.6,
+                          color: AppColors.muted,
                         ),
                       ),
                     ],
@@ -392,10 +354,9 @@ class HomeScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       const WebsiteSectionHeading(
-                        eyebrow: 'REAL PEOPLE. MEANINGFUL MOMENTS.',
-                        title: 'Love stories, ',
-                        emphasis: 'in their own words.',
-                        centered: true,
+                        eyebrow: 'MOMENTS THAT MATTER',
+                        title: 'From our community, with love.',
+                        description: 'Real experiences. Beautiful beginnings.',
                       ),
                       collection(
                         (data) => data.stories.isEmpty
@@ -426,12 +387,6 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 _Section(
                   child: HomeCallToAction(
-                    image: categories
-                        .where(
-                          (category) => category.name == 'Venue & Location',
-                        )
-                        .firstOrNull
-                        ?.image,
                     onVendors: () => explore('vendors'),
                     onVenue: venue,
                     onRegisterVendor: () =>
@@ -464,7 +419,7 @@ class _Section extends StatelessWidget {
     child: Center(
       child: Container(
         constraints: const BoxConstraints(maxWidth: 1320),
-        padding: padding ?? AppSpace.home(MediaQuery.sizeOf(context).width),
+        padding: padding ?? const EdgeInsets.fromLTRB(16, 28, 16, 20),
         decoration: border
             ? const BoxDecoration(
                 border: Border(top: BorderSide(color: AppColors.sectionBorder)),
@@ -537,6 +492,7 @@ class _ListingCarouselState extends State<_ListingCarousel> {
                           width: width,
                           child: items[index].isPackage
                               ? PackageCard(
+                                  home: true,
                                   listing: items[index],
                                   onTap: () =>
                                       openListing(context, items[index]),

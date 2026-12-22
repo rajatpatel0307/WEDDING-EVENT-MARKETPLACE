@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../marketplace/marketplace.dart';
 import '../../../marketplace/marketplace_ui.dart';
 
-/// The website's two alternating rows, without duplicating category records.
+/// Two photo-card rows with independent movement and a half-card scroll hint.
 class HomeCategoryCarousel extends StatelessWidget {
   const HomeCategoryCarousel({
     super.key,
@@ -150,10 +150,8 @@ class _MovingCategoryRowState extends State<_MovingCategoryRow>
       .05,
     );
     final maximum = _scroll.position.maxScrollExtent;
-    final next = (_scroll.offset + _direction * 35 * seconds).clamp(
-      0.0,
-      maximum,
-    );
+    final next = (_scroll.offset + _direction * widget.width * .15 * seconds)
+        .clamp(0.0, maximum);
     if (next >= maximum) _direction = -1;
     if (next <= 0) _direction = 1;
     _scroll.jumpTo(next);
