@@ -620,6 +620,7 @@ export async function saveAddress(recordId, input, ctx, remove = false) {
       IsDefault: makeDefault,
       UpdatedAt: new Date(),
     };
+    let savedAddressId = recordId;
     if (recordId)
       await repo.update(
         { table: "Addresses", id: "AddressId" },
@@ -627,7 +628,10 @@ export async function saveAddress(recordId, input, ctx, remove = false) {
         v,
         tx,
       );
-    else await insert("Addresses", "AddressId", { ...v, UserId: id }, tx);
+    else {
+      const saved = await insert("Addresses", "AddressId", { ...v, UserId: id }, tx);
+      savedAddressId = saved.id;
+    }
     await audit(
       ctx,
       "ADDRESS_SAVED",
@@ -637,7 +641,7 @@ export async function saveAddress(recordId, input, ctx, remove = false) {
       { address: recordId || "new" },
       tx,
     );
-    return { message: "Address saved." };
+    return { id: savedAddressId, message: "Address saved." };
   });
 }
 export async function readNotification(recordId, ctx) {

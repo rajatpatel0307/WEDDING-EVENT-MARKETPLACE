@@ -5,7 +5,6 @@ node_modules/
 **/node_modules/
 /DB/
 /.github/workflows/
-/event_app/
 /.github/
 tests/
 **tests/
@@ -14,8 +13,8 @@ tests/
 # =====================================
 .env
 .env.*
-!.env.example
-!.env.*.example
+.env.example
+.env.*.example
 
 # =====================================
 # Build output
@@ -63,6 +62,9 @@ desktop.ini
 # Testing
 # =====================================
 .nyc_output/
+/event_app/integration_test/
+/event_app/test/
+/event_app/docs/
 
 # =====================================
 # Local database and backup files

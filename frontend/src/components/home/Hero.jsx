@@ -50,7 +50,7 @@ export default function Hero() {
         <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-normal tracking-tight leading-[1.15] text-stone-900 drop-shadow-sm">
           Plan your dream <br className="hidden sm:inline" />
           <span className="font-light italic bg-gradient-to-r from-amber-800 via-amber-700 to-amber-900 bg-clip-text text-transparent">
-            wedding.
+            events.
           </span>{" "}
           <em className="font-serif italic font-light text-stone-800 block sm:inline">
             All in one place.

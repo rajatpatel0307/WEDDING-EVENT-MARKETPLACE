@@ -1,0 +1,10 @@
+{
+  "APP_ENV": "staging",
+  "APP_NAME": "MarryNest Staging",
+  "API_BASE_URL": "https://staging-api.example.invalid",
+  "WEB_ORIGIN": "https://staging.example.invalid",
+  "GRAPHQL_ENDPOINT": "https://staging-api.example.invalid/graphql",
+  "LOG_LEVEL": "error",
+  "FEATURE_VENUES": "true",
+  "FEATURE_PACKAGES": "true"
+}

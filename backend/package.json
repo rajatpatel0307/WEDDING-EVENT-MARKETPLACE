@@ -4,7 +4,6 @@
   "description": "",
   "main": "src/server.js",
   "directories": {
-    "doc": "docs",
     "test": "tests"
   },
   "scripts": {

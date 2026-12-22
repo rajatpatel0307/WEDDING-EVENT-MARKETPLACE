@@ -1,0 +1,10 @@
+{
+  "APP_ENV": "production",
+  "APP_NAME": "MarryNest",
+  "API_BASE_URL": "https://eventapi.myedupulse.com",
+  "WEB_ORIGIN": "https://event.myedupulse.com",
+  "GRAPHQL_ENDPOINT": "https://eventapi.myedupulse.com/graphql",
+  "LOG_LEVEL": "off",
+  "FEATURE_VENUES": "true",
+  "FEATURE_PACKAGES": "true"
+}

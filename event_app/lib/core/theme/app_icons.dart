@@ -1,0 +1,57 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+/// Lucide counterparts of the site's lucide-react icons.
+abstract final class AppIcons {
+  static const search = LucideIcons.search;
+  static const location = LucideIcons.mapPin;
+  static const arrow = LucideIcons.arrowUpRight;
+  static const forward = LucideIcons.arrowRight;
+  static const back = LucideIcons.arrowLeft;
+  static const heart = LucideIcons.heart;
+  static const menu = LucideIcons.menu;
+  static const user = LucideIcons.userRound;
+  static const flower = LucideIcons.flower2;
+  static const close = LucideIcons.x;
+  static const star = LucideIcons.star;
+  static const image = LucideIcons.image;
+  static const gift = LucideIcons.gift;
+  static const check = LucideIcons.check;
+  static const shield = LucideIcons.shieldCheck;
+  static const calendar = LucideIcons.calendarCheck;
+  static const chat = LucideIcons.messageCircle;
+  static const home = LucideIcons.house;
+  static const explore = LucideIcons.compass;
+  static const chevron = LucideIcons.chevronDown;
+  static const filter = LucideIcons.slidersHorizontal;
+  static const sort = LucideIcons.arrowDownUp;
+  static const eye = LucideIcons.eye;
+  static const eyeOff = LucideIcons.eyeOff;
+  static const mailCheck = LucideIcons.mailCheck;
+  static const mail = LucideIcons.mail;
+  static const key = LucideIcons.keyRound;
+  static const lock = LucideIcons.lockKeyhole;
+  static const store = LucideIcons.store;
+  static const services = LucideIcons.briefcaseBusiness;
+  static const categories = LucideIcons.tags;
+  static const refresh = LucideIcons.refreshCw;
+  static const notification = LucideIcons.bell;
+  static const layers = LucideIcons.layers;
+  static const users = LucideIcons.users;
+  static const headset = LucideIcons.headphones;
+  static const money = LucideIcons.badgeIndianRupee;
+  static const grid = LucideIcons.layoutGrid;
+  static const list = LucideIcons.list;
+  static const cart = LucideIcons.shoppingBag;
+  static const shoppingCart = LucideIcons.shoppingCart;
+  static const trash = LucideIcons.trash2;
+  static const add = LucideIcons.plus;
+  static const remove = LucideIcons.minus;
+  static const timeline = LucideIcons.activity;
+  static const attach = LucideIcons.paperclip;
+  static const send = LucideIcons.send;
+  static const document = LucideIcons.fileText;
+  static const share = LucideIcons.share2;
+  static const phone = LucideIcons.phone;
+  static const logout = LucideIcons.logOut;
+  static const chevronRight = LucideIcons.chevronRight;
+}

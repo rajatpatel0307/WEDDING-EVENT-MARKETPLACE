@@ -1,0 +1,9 @@
+{
+  "APP_ENV": "development",
+  "APP_NAME": "MarryNest Dev",
+  "API_BASE_URL": "http://10.0.2.2:8000",
+  "WEB_ORIGIN": "http://localhost:5173",
+  "LOG_LEVEL": "info",
+  "FEATURE_VENUES": "true",
+  "FEATURE_PACKAGES": "true"
+}
