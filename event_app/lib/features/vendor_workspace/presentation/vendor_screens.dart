@@ -1,316 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../vendor_workspace.dart';
-import '../../../core/theme/vendor_theme.dart';
 import 'vendor_providers.dart';
 import 'vendor_widgets.dart';
 
-class VendorDashboardScreen extends ConsumerStatefulWidget {
-  const VendorDashboardScreen({super.key, this.analytics = false});
-  final bool analytics;
-  @override
-  ConsumerState<VendorDashboardScreen> createState() => _DashboardState();
-}
-
-class _DashboardState extends ConsumerState<VendorDashboardScreen> {
-  String period = 'monthly', from = '', to = '';
-  final filterForm = GlobalKey<FormState>();
-  @override
-  Widget build(BuildContext context) {
-    final q = (period: period, from: from, to: to),
-        provider = vendorDashboardProvider(q);
-    return VendorScaffold(
-      title: widget.analytics ? 'Analytics' : 'Dashboard',
-      child: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(provider);
-          ref.invalidate(vendorAccessProvider);
-          await settleWorkspaceRefresh(ref.read(provider.future));
-        },
-        child: ListView(
-          padding: const EdgeInsets.all(21),
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            VendorHeading(
-              widget.analytics ? 'Analytics' : 'Your business at a glance',
-              description:
-                  'Stay connected to your services, bookings and earnings.',
-            ),
-            Form(
-              key: filterForm,
-              child: Column(
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: period,
-                    decoration: const InputDecoration(
-                      labelText: 'Reporting period',
-                    ),
-                    items: [
-                      for (final p in ['daily', 'weekly', 'monthly'])
-                        DropdownMenuItem(value: p, child: Text(p)),
-                    ],
-                    onChanged: (v) => setState(() => period = v!),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      SizedBox(
-                        width: 145,
-                        child: TextFormField(
-                          decoration: const InputDecoration(
-                            labelText: 'From (YYYY-MM-DD)',
-                          ),
-                          onChanged: (v) => from = v.trim(),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 145,
-                        child: TextFormField(
-                          decoration: const InputDecoration(
-                            labelText: 'To (YYYY-MM-DD)',
-                          ),
-                          onChanged: (v) => to = v.trim(),
-                        ),
-                      ),
-                      OutlinedButton(
-                        onPressed: () => setState(() {}),
-                        child: const Text('Apply dates'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 21),
-            ref
-                .watch(provider)
-                .when(
-                  skipLoadingOnRefresh: false,
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => VendorPanel(
-                    title: 'Unable to load analytics',
-                    children: [
-                      Text('$e'),
-                      TextButton(
-                        onPressed: () => ref.invalidate(provider),
-                        child: const Text('Try again'),
-                      ),
-                    ],
-                  ),
-                  data: (d) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          for (final m in const [
-                            ('totalServices', 'Total services'),
-                            ('activeServices', 'Active services'),
-                            ('pendingApproval', 'Pending approval'),
-                            ('totalBookings', 'Total bookings'),
-                            ('bookingRequests', 'Booking requests'),
-                            ('upcomingBookings', 'Upcoming bookings'),
-                            ('completedBookings', 'Completed bookings'),
-                            ('totalRevenue', 'Total revenue'),
-                            ('pendingPayout', 'Pending payout'),
-                            ('averageRating', 'Average rating'),
-                            ('unreadMessages', 'Unread messages'),
-                            ('unreadNotifications', 'Unread notifications'),
-                          ])
-                            SizedBox(
-                              width: 150,
-                              child: VendorPanel(
-                                title: m.$2,
-                                children: [
-                                  Text(
-                                    [
-                                          'totalRevenue',
-                                          'pendingPayout',
-                                        ].contains(m.$1)
-                                        ? vendorMoney(d.stats[m.$1])
-                                        : vendorText(d.stats[m.$1]).isEmpty
-                                        ? 'Unavailable'
-                                        : vendorText(d.stats[m.$1]),
-                                    style: const TextStyle(
-                                      fontSize: 23,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 7,
-                        runSpacing: 7,
-                        children: [
-                          for (final link in const [
-                            ('Add Service', '/vendor/services/new'),
-                            ('Manage Bookings', '/vendor/bookings'),
-                            ('Manage Orders', '/vendor/orders'),
-                            ('Update Availability', '/vendor/calendar'),
-                            ('View Earnings', '/vendor/earnings'),
-                          ])
-                            OutlinedButton(
-                              onPressed: () => context.push(link.$2),
-                              child: Text(link.$1),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 21),
-                      VendorPanel(
-                        title: 'Revenue overview',
-                        children: [
-                          Text('${vendorDate(d.from)} – ${vendorDate(d.to)}'),
-                          const SizedBox(height: 14),
-                          VendorChart(
-                            series: d.series,
-                            keyName: 'revenue',
-                            money: true,
-                          ),
-                        ],
-                      ),
-                      VendorPanel(
-                        title: 'Booking analytics',
-                        children: [
-                          VendorChart(series: d.series, keyName: 'bookings'),
-                        ],
-                      ),
-                      if (widget.analytics) ...[
-                        VendorPanel(
-                          title: 'Revenue by service',
-                          children: [
-                            if (d.byService.isEmpty) vendorEmpty(),
-                            for (final r in d.byService)
-                              vendorPair(
-                                vendorText(r['name']),
-                                vendorMoney(r['amount']),
-                              ),
-                          ],
-                        ),
-                        VendorPanel(
-                          title: 'Revenue by category',
-                          children: [
-                            if (d.byCategory.isEmpty) vendorEmpty(),
-                            for (final r in d.byCategory)
-                              vendorPair(
-                                vendorText(r['name']),
-                                vendorMoney(r['amount']),
-                              ),
-                          ],
-                        ),
-                      ],
-                      for (final section in [
-                        ('Recent booking requests', d.requests),
-                        ('Upcoming bookings', d.upcoming),
-                      ])
-                        VendorPanel(
-                          title: section.$1,
-                          children: [
-                            if (section.$2.isEmpty) vendorEmpty(),
-                            for (final r in section.$2)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(vendorText(r['number'])),
-                                subtitle: Text(
-                                  '${vendorText(r['customer'])}\n${vendorDate(vendorText(r['eventDate']))} · ${vendorText(r['status'])}',
-                                ),
-                                trailing: const Icon(AppIcons.arrow),
-                                onTap: () =>
-                                    context.push('/vendor/bookings/${r['id']}'),
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class VendorChart extends StatelessWidget {
-  const VendorChart({
-    super.key,
-    required this.series,
-    required this.keyName,
-    this.money = false,
-  });
-  final List<Map<String, dynamic>> series;
-  final String keyName;
-  final bool money;
-  @override
-  Widget build(BuildContext context) {
-    if (series.isEmpty) {
-      return vendorEmpty('No activity in this reporting period.');
-    }
-    final maximum = series.fold<double>(
-      0,
-      (m, r) => math.max(m, num.tryParse('${r[keyName]}')?.toDouble() ?? 0),
-    );
-    return SizedBox(
-      height: 180 + 60 * MediaQuery.textScalerOf(context).scale(1),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: series.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (context, i) {
-          final r = series[i],
-              value = num.tryParse('${r[keyName]}')?.toDouble(),
-              label = vendorText(r['key']);
-          return Semantics(
-            label: '$label: ${money ? vendorMoney(r[keyName]) : r[keyName]}',
-            child: SizedBox(
-              width: 80,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Text(
-                    money ? vendorMoney(r[keyName]) : vendorText(r[keyName]),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 30,
-                    height: maximum > 0 && value != null
-                        ? 120 * value / maximum
-                        : 1,
-                    decoration: BoxDecoration(
-                      color: money
-                          ? VendorColors.chart
-                          : VendorColors.chartSecondary,
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    label,
-                    maxLines: 2,
-                    style: const TextStyle(fontSize: 10),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
+export 'vendor_dashboard.dart' show VendorDashboardScreen;
+export 'vendor_dashboard_chart.dart' show VendorChart;
 
 class VendorEarningsScreen extends ConsumerWidget {
   const VendorEarningsScreen({super.key});
@@ -323,7 +20,7 @@ class VendorEarningsScreen extends ConsumerWidget {
         await settleWorkspaceRefresh(ref.read(vendorEarningsProvider.future));
       },
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           const VendorHeading(
             'Earnings',
@@ -333,31 +30,58 @@ class VendorEarningsScreen extends ConsumerWidget {
               .watch(vendorEarningsProvider)
               .when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Text('$e'),
-                data: (d) => Column(
+                error: (_, _) => VendorPanel(
+                  title: 'Unable to load earnings',
+                  icon: AppIcons.refresh,
                   children: [
-                    for (final m in [
-                      ('Captured payments', d.captured),
-                      ('Completed refunds', d.refunded),
-                      ('Platform commission', d.commission),
-                      ('Approved available payables', d.available),
-                      ('On hold', d.held),
-                      ('Processing payouts', d.processing),
-                      ('Paid payouts', d.paid),
-                    ])
-                      VendorPanel(
-                        title: m.$1,
-                        children: [
-                          Text(
-                            workspaceMoney(m.$2),
-                            style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w600,
-                            ),
+                    const Text(
+                      'Please try again to see your latest payment and payout records.',
+                    ),
+                    OutlinedButton(
+                      onPressed: () => ref.invalidate(vendorEarningsProvider),
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+                data: (d) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    VendorStatCard(
+                      label: 'Approved available payables',
+                      value: workspaceMoney(d.available),
+                      icon: AppIcons.money,
+                      featured: true,
+                    ),
+                    const SizedBox(height: 16),
+                    VendorResponsiveGrid(
+                      columns: 3,
+                      children: [
+                        for (final metric in [
+                          ('Captured payments', d.captured, AppIcons.money),
+                          ('Completed refunds', d.refunded, AppIcons.refresh),
+                          (
+                            'Platform commission',
+                            d.commission,
+                            AppIcons.document,
                           ),
-                        ],
-                      ),
+                          ('On hold', d.held, AppIcons.lock),
+                          (
+                            'Processing payouts',
+                            d.processing,
+                            AppIcons.timeline,
+                          ),
+                          ('Paid payouts', d.paid, AppIcons.check),
+                        ])
+                          VendorStatCard(
+                            label: metric.$1,
+                            value: workspaceMoney(metric.$2),
+                            icon: metric.$3,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
                     vendorPair('Failed payouts', d.failed),
+                    const SizedBox(height: 20),
                   ],
                 ),
               ),
@@ -369,15 +93,22 @@ class VendorEarningsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          for (final link in const [
-            ('Transactions', 'transactions'),
-            ('Commission & settlements', 'settlements'),
-            ('Payout history', 'payouts'),
-          ])
-            OutlinedButton(
-              onPressed: () => context.push('/vendor/${link.$2}'),
-              child: Text(link.$1),
-            ),
+          VendorPanel(
+            title: 'Financial records',
+            icon: AppIcons.document,
+            children: [
+              for (final link in const [
+                ('Transactions', 'transactions', AppIcons.document),
+                ('Commission & settlements', 'settlements', AppIcons.money),
+                ('Payout history', 'payouts', AppIcons.timeline),
+              ])
+                VendorNavigationRow(
+                  title: link.$1,
+                  icon: link.$3,
+                  onTap: () => context.push('/vendor/${link.$2}'),
+                ),
+            ],
+          ),
         ],
       ),
     ),
@@ -422,13 +153,30 @@ class _RecordsState extends ConsumerState<VendorRecordsScreen> {
           await settleWorkspaceRefresh(ref.read(provider.future));
         },
         child: ListView(
-          padding: const EdgeInsets.all(21),
+          padding: vendorPagePadding(context),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            VendorHeading(title),
+            VendorHeading(
+              title,
+              description:
+                  {
+                    'packages':
+                        'Curated packages for the celebrations you serve.',
+                    'items': 'Keep your service items and pricing organised.',
+                    'revenue': 'Track your commissions and settlement records.',
+                    'payouts': 'Follow the status of your recorded payouts.',
+                    'transactions': 'Your payment activity, clearly organised.',
+                    'offers': 'Manage the offers available on your services.',
+                    'coupons': 'Create and manage your promotional codes.',
+                  }[section] ??
+                  'Your business records, in one place.',
+            ),
             if (['packages', 'items', 'offers', 'coupons'].contains(section))
               TextField(
-                decoration: const InputDecoration(labelText: 'Search'),
+                decoration: const InputDecoration(
+                  labelText: 'Search',
+                  prefixIcon: Icon(AppIcons.search),
+                ),
                 onSubmitted: (v) => setState(() {
                   search = v;
                   page = 1;
@@ -554,32 +302,98 @@ class VendorSettingsScreen extends ConsumerWidget {
     title: 'Settings',
     restricted: true,
     child: ListView(
-      padding: const EdgeInsets.all(21),
+      padding: vendorPagePadding(context),
       children: [
-        const VendorHeading('Account & business settings'),
-        for (final link in const [
-          ('Account Profile', '/vendor/profile'),
-          ('Business Profile', '/vendor/business'),
-          ('Verification', '/vendor/verification'),
-          ('Notification preferences', '/vendor/notifications/settings'),
-          ('Reset password', '/auth/forgot-password'),
-          ('Terms & conditions', '/terms'),
-          ('Privacy policy', '/privacy'),
-          ('Logout & account', '/account'),
+        const VendorHeading(
+          'Account & business settings',
+          description: 'Your details, preferences and business essentials.',
+        ),
+        for (final group in const [
+          (
+            'Your workspace',
+            [
+              (
+                'Account Profile',
+                '/vendor/profile',
+                AppIcons.user,
+                'Personal details and contact information',
+              ),
+              (
+                'Business Profile',
+                '/vendor/business',
+                AppIcons.store,
+                'Your business identity and locations',
+              ),
+              (
+                'Verification',
+                '/vendor/verification',
+                AppIcons.shield,
+                'Documents and application status',
+              ),
+            ],
+          ),
+          (
+            'Preferences & security',
+            [
+              (
+                'Notification preferences',
+                '/vendor/notifications/settings',
+                AppIcons.notification,
+                'Choose the updates you receive',
+              ),
+              (
+                'Reset password',
+                '/auth/forgot-password',
+                AppIcons.lock,
+                'Manage access to your account',
+              ),
+            ],
+          ),
+          (
+            'Help & information',
+            [
+              (
+                'Terms & conditions',
+                '/terms',
+                AppIcons.document,
+                'Platform terms of service',
+              ),
+              (
+                'Privacy policy',
+                '/privacy',
+                AppIcons.shield,
+                'How your information is handled',
+              ),
+              (
+                'Logout & account',
+                '/account',
+                AppIcons.logout,
+                'Open your account controls',
+              ),
+            ],
+          ),
         ])
-          ListTile(
-            title: Text(link.$1),
-            trailing: const Icon(AppIcons.arrow),
-            onTap: () {
-              if (link.$2 == '/account') {
-                context.go(link.$2);
-              } else {
-                context.push(link.$2);
-              }
-            },
+          VendorPanel(
+            title: group.$1,
+            children: [
+              for (final link in group.$2)
+                VendorNavigationRow(
+                  title: link.$1,
+                  subtitle: link.$4,
+                  icon: link.$3,
+                  onTap: () {
+                    if (link.$2 == '/account') {
+                      context.go(link.$2);
+                    } else {
+                      context.push(link.$2);
+                    }
+                  },
+                ),
+            ],
           ),
         const VendorPanel(
           title: 'Banking & payouts',
+          icon: AppIcons.money,
           children: [
             Text(
               'Payout destination changes and payout processing are managed by the platform. Contact support through the existing website for account verification assistance.',
@@ -613,7 +427,7 @@ class _ReviewsState extends ConsumerState<VendorReviewsScreen> {
     return VendorScaffold(
       title: 'Reviews',
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           const VendorHeading(
             'Reviews',
@@ -626,15 +440,66 @@ class _ReviewsState extends ConsumerState<VendorReviewsScreen> {
               final s = vendorObject(raw);
               return VendorPanel(
                 title: 'Overall rating',
+                icon: AppIcons.star,
                 children: [
-                  vendorPair('Average rating', s['averageRating']),
-                  vendorPair('Vendor reviews', s['totalReviews']),
+                  VendorResponsiveGrid(
+                    children: [
+                      VendorStatCard(
+                        label: 'Average rating',
+                        value: vendorText(s['averageRating']).isEmpty
+                            ? 'Unavailable'
+                            : vendorText(s['averageRating']),
+                        icon: AppIcons.star,
+                      ),
+                      VendorStatCard(
+                        label: 'Vendor reviews',
+                        value: vendorText(s['totalReviews']).isEmpty
+                            ? 'Unavailable'
+                            : vendorText(s['totalReviews']),
+                        icon: AppIcons.users,
+                      ),
+                    ],
+                  ),
                   for (final r in vendorRows(s['distribution']))
-                    vendorPair('${r['rating']} stars', r['count']),
+                    Semantics(
+                      label: '${r['rating']} stars: ${r['count']} reviews',
+                      child: Row(
+                        children: [
+                          Text(
+                            '${r['rating']} ★',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                minHeight: 6,
+                                value:
+                                    (num.tryParse('${s['totalReviews']}') ??
+                                            0) >
+                                        0
+                                    ? ((num.tryParse('${r['count']}') ?? 0) /
+                                              num.parse('${s['totalReviews']}'))
+                                          .clamp(0, 1)
+                                          .toDouble()
+                                    : 0,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            vendorText(r['count']),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               );
             },
           ),
+          const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             initialValue: rating,
             decoration: const InputDecoration(labelText: 'Rating'),
@@ -650,13 +515,18 @@ class _ReviewsState extends ConsumerState<VendorReviewsScreen> {
               page = 1;
             }),
           ),
+          const SizedBox(height: 12),
           TextField(
-            decoration: const InputDecoration(labelText: 'Search reviews'),
+            decoration: const InputDecoration(
+              labelText: 'Search reviews',
+              prefixIcon: Icon(AppIcons.search),
+            ),
             onSubmitted: (v) => setState(() {
               search = v;
               page = 1;
             }),
           ),
+          const SizedBox(height: 16),
           VendorMutationNotice(state),
           VendorAsync(
             value: ref.watch(provider),

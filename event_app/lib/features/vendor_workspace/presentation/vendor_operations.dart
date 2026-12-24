@@ -45,7 +45,7 @@ class _BookingsState extends ConsumerState<VendorBookingsScreen> {
           await settleWorkspaceRefresh(ref.read(provider.future));
         },
         child: ListView(
-          padding: const EdgeInsets.all(21),
+          padding: vendorPagePadding(context),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             VendorHeading(
@@ -58,121 +58,121 @@ class _BookingsState extends ConsumerState<VendorBookingsScreen> {
               VendorAsync(
                 value: ref.watch(stats),
                 retry: () => ref.invalidate(stats),
-                builder: (raw) => Wrap(
-                  spacing: 14,
-                  runSpacing: 7,
+                builder: (raw) => VendorResponsiveGrid(
+                  columns: 4,
                   children: [
                     for (final entry in vendorObject(raw).entries)
-                      Text('${entry.key}: ${entry.value}'),
+                      VendorStatCard(
+                        label: vendorReadableLabel(entry.key),
+                        value: vendorText(entry.value),
+                        icon: AppIcons.calendar,
+                      ),
                   ],
                 ),
               ),
             const SizedBox(height: 14),
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Search reference, customer or service',
-              ),
-              onSubmitted: (v) => setState(() {
-                search = v;
-                page = 1;
-              }),
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              initialValue: status,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Status'),
-              items: [
-                for (final s
-                    in widget.orders
-                        ? [
-                            '',
-                            'Pending',
-                            'Processing',
-                            'Shipped',
-                            'OutForDelivery',
-                            'Delivered',
-                            'Cancelled',
-                          ]
-                        : [
-                            '',
-                            'requests',
-                            'upcoming',
-                            'active',
-                            'completed',
-                            'cancelled',
-                            'cancellations',
-                            'reschedules',
-                          ])
-                  DropdownMenuItem(
-                    value: s,
-                    child: Text(s.isEmpty ? 'All statuses' : s),
-                  ),
-              ],
-              onChanged: (v) => setState(() {
-                status = v!;
-                page = 1;
-              }),
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              initialValue: payment,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Payment status'),
-              items: [
-                for (final s
-                    in widget.orders
-                        ? ['', 'Pending', 'Paid', 'Failed']
-                        : [
-                            '',
-                            'Pending',
-                            'PartiallyPaid',
-                            'Paid',
-                            'Failed',
-                            'RefundPending',
-                            'Refunded',
-                            'PartiallyRefunded',
-                          ])
-                  DropdownMenuItem(
-                    value: s,
-                    child: Text(s.isEmpty ? 'All payment states' : s),
-                  ),
-              ],
-              onChanged: (v) => setState(() {
-                payment = v!;
-                page = 1;
-              }),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 7,
-              runSpacing: 7,
+            VendorPanel(
+              title: widget.orders ? 'Find an order' : 'Find a booking',
+              icon: AppIcons.filter,
               children: [
-                SizedBox(
-                  width: 145,
-                  child: TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'From YYYY-MM-DD',
-                    ),
-                    onChanged: (v) => from = v.trim(),
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Search reference, customer or service',
                   ),
+                  onSubmitted: (v) => setState(() {
+                    search = v;
+                    page = 1;
+                  }),
                 ),
-                SizedBox(
-                  width: 145,
-                  child: TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'To YYYY-MM-DD',
+                VendorResponsiveGrid(
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: status,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Status'),
+                      items: [
+                        for (final s
+                            in widget.orders
+                                ? [
+                                    '',
+                                    'Pending',
+                                    'Processing',
+                                    'Shipped',
+                                    'OutForDelivery',
+                                    'Delivered',
+                                    'Cancelled',
+                                  ]
+                                : [
+                                    '',
+                                    'requests',
+                                    'upcoming',
+                                    'active',
+                                    'completed',
+                                    'cancelled',
+                                    'cancellations',
+                                    'reschedules',
+                                  ])
+                          DropdownMenuItem(
+                            value: s,
+                            child: Text(
+                              s.isEmpty
+                                  ? 'All statuses'
+                                  : vendorReadableLabel(s),
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() {
+                        status = v!;
+                        page = 1;
+                      }),
                     ),
-                    onChanged: (v) => to = v.trim(),
-                  ),
+                    DropdownButtonFormField<String>(
+                      initialValue: payment,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Payment status',
+                      ),
+                      items: [
+                        for (final s
+                            in widget.orders
+                                ? ['', 'Pending', 'Paid', 'Failed']
+                                : [
+                                    '',
+                                    'Pending',
+                                    'PartiallyPaid',
+                                    'Paid',
+                                    'Failed',
+                                    'RefundPending',
+                                    'Refunded',
+                                    'PartiallyRefunded',
+                                  ])
+                          DropdownMenuItem(
+                            value: s,
+                            child: Text(
+                              s.isEmpty
+                                  ? 'All payment states'
+                                  : vendorReadableLabel(s),
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() {
+                        payment = v!;
+                        page = 1;
+                      }),
+                    ),
+                  ],
                 ),
-                TextButton(
-                  onPressed: () => setState(() => page = 1),
-                  child: const Text('Apply dates'),
+                VendorDateRangeFilter(
+                  from: from,
+                  to: to,
+                  onChanged: (start, end) => setState(() {
+                    from = start;
+                    to = end;
+                    page = 1;
+                  }),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
             VendorAsync(
               value: ref.watch(provider),
               retry: () => ref.invalidate(provider),
@@ -272,7 +272,7 @@ class VendorBookingScreen extends ConsumerWidget {
         ),
       ],
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           VendorMutationNotice(state),
           VendorAsync(
@@ -571,7 +571,7 @@ class VendorOrderScreen extends ConsumerWidget {
         ),
       ],
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           VendorMutationNotice(state),
           VendorAsync(
@@ -765,7 +765,7 @@ class _CalendarState extends ConsumerState<VendorCalendarScreen> {
     return VendorScaffold(
       title: 'Calendar',
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           const VendorHeading(
             'Availability calendar',
@@ -782,7 +782,14 @@ class _CalendarState extends ConsumerState<VendorCalendarScreen> {
                 ),
                 icon: const Icon(AppIcons.back),
               ),
-              Text(DateFormat('MMMM yyyy').format(month)),
+              Text(
+                DateFormat('MMMM yyyy').format(month),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -.4,
+                ),
+              ),
               IconButton(
                 tooltip: 'Next month',
                 onPressed: () => setState(
@@ -816,66 +823,130 @@ class _CalendarState extends ConsumerState<VendorCalendarScreen> {
                       Text('Booked / reserved'),
                     ],
                   ),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 7,
-                          mainAxisSpacing: 3,
-                          crossAxisSpacing: 3,
-                          childAspectRatio: .75,
-                        ),
-                    itemCount: days + offset,
-                    itemBuilder: (context, i) {
-                      if (i < offset) return const SizedBox.shrink();
-                      final day = i - offset + 1,
-                          date = '$query-${day.toString().padLeft(2, '0')}',
-                          selected = fields['from'] == date,
-                          daySlots = slots.where(
-                            (s) =>
-                                s['date'] == date &&
-                                (widget.serviceId == null ||
-                                    s['serviceId'] == widget.serviceId ||
-                                    s['serviceId'] == null),
-                          ),
-                          reserved = bookings.any((b) => b['date'] == date),
-                          blocked = daySlots.any(
-                            (s) => s['status'] == 'Blocked',
-                          );
-                      return Semantics(
-                        label:
-                            '$date${blocked ? ', blocked' : ''}${reserved ? ', booking present' : ''}',
-                        button: true,
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            backgroundColor: selected
-                                ? Theme.of(context).colorScheme.primary
-                                      .withValues(alpha: .15)
-                                : null,
-                          ),
-                          onPressed: () => setState(() {
-                            fields['from'] = date;
-                            fields['to'] = date;
-                          }),
+                  VendorSurface(
+                    padding: const EdgeInsets.all(12),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: constraints.maxWidth,
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                '$day',
-                                style: const TextStyle(fontSize: 12),
+                              Row(
+                                children: [
+                                  for (final day in const [
+                                    ('S', 'Sunday'),
+                                    ('M', 'Monday'),
+                                    ('T', 'Tuesday'),
+                                    ('W', 'Wednesday'),
+                                    ('T', 'Thursday'),
+                                    ('F', 'Friday'),
+                                    ('S', 'Saturday'),
+                                  ])
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 12,
+                                        ),
+                                        child: Semantics(
+                                          label: day.$2,
+                                          excludeSemantics: true,
+                                          child: Text(
+                                            day.$1,
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
-                              if (reserved || blocked)
-                                Icon(
-                                  reserved ? AppIcons.calendar : AppIcons.close,
-                                  size: 10,
-                                ),
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 7,
+                                      mainAxisSpacing: 3,
+                                      crossAxisSpacing: 3,
+                                      childAspectRatio:
+                                          .75 /
+                                          MediaQuery.textScalerOf(context)
+                                              .scale(1),
+                                    ),
+                                itemCount: days + offset,
+                                itemBuilder: (context, i) {
+                                  if (i < offset) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  final day = i - offset + 1,
+                                      date =
+                                          '$query-${day.toString().padLeft(2, '0')}',
+                                      selected = fields['from'] == date,
+                                      daySlots = slots.where(
+                                        (s) =>
+                                            s['date'] == date &&
+                                            (widget.serviceId == null ||
+                                                s['serviceId'] ==
+                                                    widget.serviceId ||
+                                                s['serviceId'] == null),
+                                      ),
+                                      reserved = bookings.any(
+                                        (b) => b['date'] == date,
+                                      ),
+                                      blocked = daySlots.any(
+                                        (s) => s['status'] == 'Blocked',
+                                      );
+                                  return Semantics(
+                                    label:
+                                        '$date${blocked ? ', blocked' : ''}${reserved ? ', booking present' : ''}',
+                                    button: true,
+                                    selected: selected,
+                                    child: OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        padding: EdgeInsets.zero,
+                                        backgroundColor: selected
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .primary
+                                                  .withValues(alpha: .15)
+                                            : null,
+                                      ),
+                                      onPressed: () => setState(() {
+                                        fields['from'] = date;
+                                        fields['to'] = date;
+                                      }),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            '$day',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                          if (reserved || blocked)
+                                            Icon(
+                                              reserved
+                                                  ? AppIcons.calendar
+                                                  : AppIcons.close,
+                                              size: 10,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                             ],
                           ),
                         ),
-                      );
-                    },
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 14),
                   for (final s in slots.where(
@@ -1000,7 +1071,7 @@ class VendorPerformanceScreen extends ConsumerWidget {
     return VendorScaffold(
       title: 'Service performance',
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           const VendorHeading('Service performance'),
           VendorAsync(

@@ -40,6 +40,13 @@ abstract interface class AuthRepository {
     RequestCancellation cancellation,
   );
   Future<void> logout();
+  Future<AuthResult> updateProfile({
+    required String expectedUserId,
+    required String firstName,
+    required String lastName,
+    String? profilePhotoToken,
+    required RequestCancellation cancellation,
+  });
   Future<List<LegalVersion>> legalVersions(RequestCancellation cancellation);
   Future<LegalDocument> legalDocument(
     String type,

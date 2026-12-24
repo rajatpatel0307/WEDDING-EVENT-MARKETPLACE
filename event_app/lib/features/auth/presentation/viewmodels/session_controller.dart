@@ -42,6 +42,17 @@ class SessionController extends AsyncNotifier<AuthUser?> {
     _schedule(user);
   }
 
+  int get generation => _generation;
+
+  bool adoptProfile(AuthUser user, int expectedGeneration) {
+    if (_generation != expectedGeneration ||
+        state.asData?.value?.id != user.id) {
+      return false;
+    }
+    adopt(user);
+    return true;
+  }
+
   Future<bool> refreshSession() async {
     if (state.asData?.value == null) return false;
     final generation = _generation;

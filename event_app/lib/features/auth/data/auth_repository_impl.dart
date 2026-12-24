@@ -35,6 +35,7 @@ class ApiAuthRepository implements AuthRepository {
     'forgotPassword': 'ForgotPasswordInput',
     'verifyResetOtp': 'ResetOtpInput',
     'resetPassword': 'ResetPasswordInput',
+    'updateProfile': 'UpdateProfileInput',
   };
   Future<Map<String, dynamic>> _operation(
     String document,
@@ -59,8 +60,11 @@ class ApiAuthRepository implements AuthRepository {
     RequestCancellation cancellation,
   ) async {
     final inputType = inputs[name];
+    final fields = name == 'updateProfile'
+        ? '$userFields wishlistCount unreadNotificationCount unreadMessageCount'
+        : userFields;
     final document =
-        'mutation $name ${inputType == null ? '' : '(\$input: $inputType!)'} { $name${inputType == null ? '' : '(input: \$input)'} { success message resetToken user { $userFields } } }';
+        'mutation $name ${inputType == null ? '' : '(\$input: $inputType!)'} { $name${inputType == null ? '' : '(input: \$input)'} { success message resetToken user { $fields } } }';
     final data = await _operation(
       document,
       input == null ? {} : {'input': input},
@@ -187,6 +191,20 @@ class ApiAuthRepository implements AuthRepository {
     await sessions.clear();
     return result;
   }
+
+  @override
+  Future<AuthResult> updateProfile({
+    required String expectedUserId,
+    required String firstName,
+    required String lastName,
+    String? profilePhotoToken,
+    required RequestCancellation cancellation,
+  }) => _mutate('updateProfile', {
+    'expectedUserId': expectedUserId,
+    'firstName': firstName.trim(),
+    'lastName': lastName.trim(),
+    'profilePhotoToken': ?profilePhotoToken,
+  }, cancellation);
 
   @override
   Future<void> logout() async {

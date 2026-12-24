@@ -1,3 +1,4 @@
+import '../../vendor_workspace/presentation/vendor_components.dart';
 import '../../auth/auth_ui.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/presentation/app_feedback.dart';
@@ -18,6 +19,8 @@ import '../../invoices/invoices_ui.dart';
 import '../domain/chat_models.dart';
 import 'chat_providers.dart';
 import 'chat_controller.dart';
+import 'widgets/conversation_inbox.dart';
+import 'widgets/conversation_thread.dart';
 
 class StartConversationButton extends ConsumerStatefulWidget {
   const StartConversationButton({
@@ -101,9 +104,37 @@ class ConversationsScreen extends ConsumerStatefulWidget {
 class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
   int page = 1;
   String search = '';
+  final _searchController = TextEditingController();
+  Timer? _searchDebounce;
+
+  void _applySearch(String value) {
+    _searchDebounce?.cancel();
+    final query = value.trim();
+    if (query == search && page == 1) return;
+    setState(() {
+      search = query;
+      page = 1;
+    });
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _applySearch('');
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = conversationsProvider((page: page, search: search));
+    final role =
+        ref.watch(authSessionProvider).asData?.value?.role ?? 'Customer';
+    final vendor = role == 'Vendor';
     return WorkspaceScaffold(
       allowVendor: true,
       title: 'Messages',
@@ -113,92 +144,81 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           await settleWorkspaceRefresh(ref.read(provider.future));
         },
         child: ListView(
-          padding: const EdgeInsets.all(21),
+          padding: vendor
+              ? vendorPagePadding(context)
+              : const EdgeInsets.all(21),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            WorkspaceHeading(
-              'Messages',
-              description:
-                  ref.watch(authSessionProvider).asData?.value?.role == 'Vendor'
-                  ? 'Your conversations with customers.'
-                  : 'Your conversations with vendors.',
+            ConversationInboxHeader(vendor: vendor),
+            const SizedBox(height: 12),
+            const ChatConnectionStatus(compact: true),
+            const SizedBox(height: 18),
+            ConversationSearch(
+              controller: _searchController,
+              onChanged: (value) {
+                _searchDebounce?.cancel();
+                _searchDebounce = Timer(
+                  const Duration(milliseconds: 350),
+                  () => _applySearch(value),
+                );
+              },
+              onSubmitted: _applySearch,
+              onClear: _clearSearch,
             ),
-            const ChatConnectionStatus(),
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Search conversations',
-                prefixIcon: Icon(AppIcons.search),
-              ),
-              onSubmitted: (v) => setState(() {
-                search = v.trim();
-                page = 1;
-              }),
-            ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 24),
             WorkspaceAsync(
               value: ref.watch(provider),
               retry: () => ref.invalidate(provider),
               builder: (data) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (data.rows.isEmpty)
-                    WorkspacePanel(
-                      title: 'Start a conversation',
-                      child: Column(
-                        children: [
-                          const Text(
-                            'Select a chat or find a vendor to get started.',
-                          ),
-                          TextButton(
-                            onPressed: () => context.go('/explore'),
-                            child: const Text('Explore vendors'),
-                          ),
-                        ],
+                    ConversationInboxEmpty(
+                      searching: search.isNotEmpty,
+                      vendor: vendor,
+                      onAction: search.isNotEmpty
+                          ? _clearSearch
+                          : () => context.go(
+                              vendor ? '/vendor/bookings' : '/explore',
+                            ),
+                    )
+                  else
+                    ConversationInboxList(
+                      rows: data.rows,
+                      avatarBuilder: (c) =>
+                          ConversationAvatar(conversation: c, radius: 24),
+                      onOpen: (c) => context.push(
+                        communicationPath('/chat/${c.id}', role),
                       ),
                     ),
-                  for (final c in data.rows)
-                    WorkspacePanel(
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: ConversationAvatar(conversation: c),
-                        title: Text(c.name),
-                        subtitle: Text(
-                          '${c.lastMessage}\n${workspaceDate(c.updatedAt)}',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
+                  if (page > 1 || data.hasMore) ...[
+                    const SizedBox(height: 16),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        TextButton.icon(
+                          onPressed: page > 1
+                              ? () => setState(() => page--)
+                              : null,
+                          icon: const Icon(AppIcons.back, size: 15),
+                          label: const Text('Previous'),
                         ),
-                        trailing: c.unread > 0
-                            ? Semantics(
-                                label: '${c.unread} unread messages',
-                                child: Badge(label: Text('${c.unread}')),
-                              )
-                            : const Icon(AppIcons.forward),
-                        onTap: () => context.push(
-                          communicationPath(
-                            '/chat/${c.id}',
-                            ref.read(authSessionProvider).asData?.value?.role ??
-                                'Customer',
-                          ),
+                        Text(
+                          'Page $page',
+                          style: const TextStyle(fontSize: 11),
                         ),
-                      ),
+                        TextButton.icon(
+                          onPressed: data.hasMore
+                              ? () => setState(() => page++)
+                              : null,
+                          icon: const Icon(AppIcons.forward, size: 15),
+                          label: const Text('Next'),
+                        ),
+                      ],
                     ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      TextButton(
-                        onPressed: page > 1
-                            ? () => setState(() => page--)
-                            : null,
-                        child: const Text('Previous'),
-                      ),
-                      Text('Page $page'),
-                      TextButton(
-                        onPressed: data.hasMore
-                            ? () => setState(() => page++)
-                            : null,
-                        child: const Text('Next'),
-                      ),
-                    ],
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -210,12 +230,13 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
 }
 
 class ChatConnectionStatus extends ConsumerWidget {
-  const ChatConnectionStatus({super.key});
+  const ChatConnectionStatus({super.key, this.compact = false});
+  final bool compact;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final connected = ref.watch(socketConnectedProvider);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+    final status = Padding(
+      padding: EdgeInsets.symmetric(vertical: compact ? 5 : 10),
       child: Row(
         children: [
           Icon(
@@ -241,6 +262,20 @@ class ChatConnectionStatus extends ConsumerWidget {
               icon: const Icon(AppIcons.refresh, size: 18),
             ),
         ],
+      ),
+    );
+    if (!compact) return status;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.fromBorderSide(
+          (Theme.of(context).cardTheme.shape as RoundedRectangleBorder).side,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: status,
       ),
     );
   }
@@ -344,6 +379,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isVendor =
+        ref.watch(authSessionProvider).asData?.value?.role == 'Vendor';
     final id = widget.id,
         state = ref.watch(chatControllerProvider(id)),
         flow = ref.read(chatControllerProvider(id).notifier);
@@ -403,236 +440,199 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       allowVendor: true,
       title: 'Messages',
       child: ColoredBox(
-        color: const Color(0xfffbfaf6),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 21),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  WorkspaceAsync(
-                    value: ref.watch(conversationProvider(id)),
-                    retry: () => ref.invalidate(conversationProvider(id)),
-                    builder: (c) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: ConversationAvatar(conversation: c),
-                      title: Text(
-                        c.name,
-                        style: const TextStyle(
-                          fontFamily: 'Gelasio',
-                          color: Color(0xff3d513b),
+        color: ConversationThreadColors.background,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * .36,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      WorkspaceAsync(
+                        value: ref.watch(conversationProvider(id)),
+                        retry: () => ref.invalidate(conversationProvider(id)),
+                        builder: (c) => ConversationThreadHeader(
+                          conversation: c,
+                          avatar: ConversationAvatar(
+                            conversation: c,
+                            radius: 24,
+                          ),
+                          online: state.online,
+                          connectionStatus: const ChatConnectionStatus(
+                            compact: true,
+                          ),
                         ),
                       ),
-                      subtitle: Text(
-                        state.online == null
-                            ? c.booking
-                            : state.online!
-                            ? 'Online'
-                            : 'Offline',
-                      ),
-                    ),
+                      if (state.error.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+                          child: WorkspaceProblem(
+                            message: state.error,
+                            retry: () => flow.refresh(),
+                          ),
+                        ),
+                    ],
                   ),
-                  const ChatConnectionStatus(),
-                ],
-              ),
-            ),
-            if (state.error.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 21),
-                child: WorkspaceProblem(
-                  message: state.error,
-                  retry: () => flow.refresh(),
                 ),
               ),
-            if (state.loading) const LinearProgressIndicator(),
-            if (state.sending && state.uploadProgress != null)
-              LinearProgressIndicator(value: state.uploadProgress),
-            Expanded(
-              child: state.messages.isEmpty && !state.loading
-                  ? const Center(
-                      child: Text('No messages yet. Say hello to your vendor.'),
-                    )
-                  : ListView.builder(
-                      reverse: true,
-                      controller: scroll,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 21,
-                        vertical: 10,
-                      ),
-                      itemCount:
-                          state.messages.length + (state.hasMore ? 1 : 0),
-                      itemBuilder: (context, index) {
-                        if (index == state.messages.length) {
-                          return TextButton(
-                            onPressed: state.loading
-                                ? null
-                                : () => flow.refresh(older: true),
-                            child: const Text('Load older messages'),
-                          );
-                        }
-                        final m =
-                            state.messages[state.messages.length - 1 - index];
-                        final previous = state.messages.length - 2 - index;
-                        final showDate =
-                            previous < 0 ||
-                            state.messages[previous].createdAt
-                                    .toIso8601String()
-                                    .split('T')
-                                    .first !=
-                                m.createdAt.toIso8601String().split('T').first;
-                        return Column(
-                          children: [
-                            if (showDate)
-                              Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Text(
-                                  workspaceDate(m.createdAt.toIso8601String()),
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: Color(0xffaa9572),
+              if (state.loading) const LinearProgressIndicator(),
+              if (state.sending && state.uploadProgress != null)
+                LinearProgressIndicator(value: state.uploadProgress),
+              Expanded(
+                child: state.messages.isEmpty && !state.loading
+                    ? ConversationThreadEmpty(vendor: isVendor)
+                    : ListView.builder(
+                        reverse: true,
+                        controller: scroll,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                        itemCount:
+                            state.messages.length + (state.hasMore ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index == state.messages.length) {
+                            return TextButton(
+                              onPressed: state.loading
+                                  ? null
+                                  : () => flow.refresh(older: true),
+                              child: const Text('Load older messages'),
+                            );
+                          }
+                          final m =
+                              state.messages[state.messages.length - 1 - index];
+                          final previous = state.messages.length - 2 - index;
+                          final showDate =
+                              previous < 0 ||
+                              state.messages[previous].createdAt
+                                      .toLocal()
+                                      .toIso8601String()
+                                      .split('T')
+                                      .first !=
+                                  m.createdAt
+                                      .toLocal()
+                                      .toIso8601String()
+                                      .split('T')
+                                      .first;
+                          return Column(
+                            children: [
+                              if (showDate)
+                                ConversationDateDivider(
+                                  label: workspaceDate(
+                                    m.createdAt.toLocal().toIso8601String(),
                                   ),
                                 ),
-                              ),
-                            MessageBubble(
-                              message: m,
-                              onAttachment: () async {
-                                flow.setVisible(false);
-                                await Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => DocumentScreen(
-                                      path:
-                                          '/api/communication/conversations/$id/messages/${m.id}/file',
-                                      extension: m.mime == 'application/pdf'
-                                          ? 'pdf'
-                                          : m.mime == 'image/png'
-                                          ? 'png'
-                                          : 'jpg',
-                                      title: 'Private attachment',
+                              MessageBubble(
+                                message: m,
+                                onAttachment: () async {
+                                  flow.setVisible(false);
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => DocumentScreen(
+                                        path:
+                                            '/api/communication/conversations/$id/messages/${m.id}/file',
+                                        extension: m.mime == 'application/pdf'
+                                            ? 'pdf'
+                                            : m.mime == 'image/png'
+                                            ? 'png'
+                                            : 'jpg',
+                                        title: 'Private attachment',
+                                      ),
                                     ),
-                                  ),
-                                );
-                                if (mounted) flow.setVisible(true);
-                              },
+                                  );
+                                  if (mounted) flow.setVisible(true);
+                                },
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight:
+                      constraints.maxHeight *
+                      (constraints.maxHeight < 560 ? .55 : .45),
+                ),
+                child: SingleChildScrollView(
+                  reverse: true,
+                  child: Column(
+                    children: [
+                      if (newMessages)
+                        TextButton.icon(
+                          onPressed: () {
+                            if (scroll.hasClients) {
+                              scroll.animateTo(
+                                0,
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeOut,
+                              );
+                            }
+                            setState(() => newMessages = false);
+                          },
+                          icon: const Icon(AppIcons.chevron, size: 16),
+                          label: const Text('New messages'),
+                        ),
+                      if (state.typing)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              isVendor
+                                  ? 'Customer is typing…'
+                                  : 'Vendor is typing…',
+                              style: const TextStyle(
+                                color: Color(0xffa19070),
+                                fontSize: 11,
+                              ),
                             ),
-                          ],
-                        );
-                      },
-                    ),
-            ),
-            if (newMessages)
-              TextButton(
-                onPressed: () {
-                  scroll.animateTo(
-                    0,
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOut,
-                  );
-                  setState(() => newMessages = false);
-                },
-                child: const Text('New messages ↓'),
-              ),
-            if (state.typing)
-              const Padding(
-                padding: EdgeInsets.all(7),
-                child: Text(
-                  'Vendor is typing…',
-                  style: TextStyle(color: Color(0xffa19070), fontSize: 11),
-                ),
-              ),
-            if (state.attachmentName.isNotEmpty)
-              ListTile(
-                dense: true,
-                title: Text(state.attachmentName),
-                trailing: IconButton(
-                  tooltip: 'Remove attachment',
-                  onPressed: state.pending == null
-                      ? flow.cancelAttachment
-                      : null,
-                  icon: const Icon(AppIcons.close),
-                ),
-              ),
-            if (state.pending != null && !state.sending)
-              TextButton(
-                onPressed: () async {
-                  if (await flow.send('', retry: true) && mounted) {
-                    composer.clear();
-                  }
-                },
-                child: const Text('Reconcile / retry same message'),
-              ),
-            SafeArea(
-              top: false,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(14, 7, 14, 7),
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: const Color(0xffded5c3)),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    PopupMenuButton<bool>(
-                      tooltip: 'Attach image or document',
-                      enabled: !state.sending && state.pending == null,
-                      icon: const Icon(
-                        AppIcons.attach,
-                        color: Color(0xffb09a72),
-                      ),
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(
-                          value: true,
-                          child: Text('Choose image'),
+                          ),
                         ),
-                        const PopupMenuItem(
-                          value: false,
-                          child: Text('Choose PDF or image'),
+                      if (state.attachmentName.isNotEmpty)
+                        ConversationAttachmentPreview(
+                          name: state.attachmentName,
+                          onRemove: state.pending == null
+                              ? flow.cancelAttachment
+                              : null,
                         ),
-                      ],
-                      onSelected: attach,
-                    ),
-                    Expanded(
-                      child: TextField(
+                      if (state.pending != null && !state.sending)
+                        TextButton(
+                          onPressed: () async {
+                            if (await flow.send('', retry: true) && mounted) {
+                              composer.clear();
+                            }
+                          },
+                          child: const Text('Reconcile / retry same message'),
+                        ),
+                      ConversationComposer(
                         controller: composer,
-                        enabled: !state.sending && state.pending == null,
-                        minLines: 1,
-                        maxLines: 5,
-                        maxLength: 5000,
-                        decoration: const InputDecoration(
-                          hintText: 'Write a message…',
-                          border: InputBorder.none,
-                          counterText: '',
-                        ),
+                        busy: state.sending,
+                        locked: state.pending != null,
+                        hasAttachment: state.attachment != null,
+                        maxLines: constraints.maxHeight < 340
+                            ? 1
+                            : constraints.maxHeight < 560
+                            ? 2
+                            : 4,
+                        onAttach: attach,
                         onChanged: (v) => typing?.changed(v),
+                        onSend: () async {
+                          typing?.stop();
+                          if (await flow.send(composer.text) && mounted) {
+                            composer.clear();
+                          }
+                        },
                       ),
-                    ),
-                    IconButton.filled(
-                      tooltip: state.sending
-                          ? 'Sending message'
-                          : 'Send message',
-                      onPressed: state.sending || state.pending != null
-                          ? null
-                          : () async {
-                              typing?.stop();
-                              if (await flow.send(composer.text) && mounted) {
-                                composer.clear();
-                              }
-                            },
-                      icon: state.sending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(AppIcons.send, color: Colors.white),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -640,12 +640,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 }
 
 class ConversationAvatar extends StatelessWidget {
-  const ConversationAvatar({super.key, required this.conversation});
+  const ConversationAvatar({
+    super.key,
+    required this.conversation,
+    this.radius = 20,
+  });
   final Conversation conversation;
+  final double radius;
   @override
   Widget build(BuildContext context) {
     final c = conversation;
     final fallback = CircleAvatar(
+      radius: radius,
       backgroundColor: const Color(0xfff2ecdf),
       foregroundColor: const Color(0xffa38b60),
       child: Text(c.name.isEmpty ? 'V' : c.name.substring(0, 1)),
@@ -658,9 +664,10 @@ class ConversationAvatar extends StatelessWidget {
     }
     return CachedNetworkImage(
       imageUrl: c.image,
-      width: 40,
-      height: 40,
-      imageBuilder: (_, image) => CircleAvatar(backgroundImage: image),
+      width: radius * 2,
+      height: radius * 2,
+      imageBuilder: (_, image) =>
+          CircleAvatar(radius: radius, backgroundImage: image),
       placeholder: (_, _) => fallback,
       errorWidget: (_, _, _) => fallback,
     );
@@ -673,24 +680,32 @@ class MessageBubble extends StatelessWidget {
   final VoidCallback? onAttachment;
   @override
   Widget build(BuildContext context) {
-    final m = message, color = m.mine ? Colors.white : const Color(0xff5c6352);
+    final m = message;
+    final color = m.mine ? Colors.white : ConversationThreadColors.receivedText;
     return Align(
       alignment: m.mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * .82,
         ),
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        margin: const EdgeInsets.only(bottom: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
         decoration: BoxDecoration(
-          color: m.mine ? const Color(0xff365441) : Colors.white,
+          color: m.mine ? ConversationThreadColors.sent : Colors.white,
           border: Border.all(
-            color: m.mine ? const Color(0xff365441) : const Color(0xffeae3d7),
+            color: m.mine
+                ? ConversationThreadColors.sent
+                : ConversationThreadColors.border,
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(m.mine ? 18 : 5),
+            bottomRight: Radius.circular(m.mine ? 5 : 18),
+          ),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
             if (m.deleted)
@@ -702,16 +717,21 @@ class MessageBubble extends StatelessWidget {
               if (m.text.isNotEmpty)
                 Text(
                   m.text,
-                  style: TextStyle(color: color, fontSize: 12, height: 1.8),
+                  style: TextStyle(color: color, fontSize: 14, height: 1.55),
                 ),
               if (m.hasAttachment)
                 TextButton.icon(
                   onPressed: onAttachment,
                   icon: Icon(AppIcons.document, color: color, size: 17),
-                  label: Text(m.attachmentName, style: TextStyle(color: color)),
+                  label: Text(
+                    m.attachmentName,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: color, fontSize: 12),
+                  ),
                 ),
             ],
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
             Wrap(
               spacing: 7,
               children: [
@@ -719,20 +739,36 @@ class MessageBubble extends StatelessWidget {
                   '${m.createdAt.toLocal().hour.toString().padLeft(2, '0')}:${m.createdAt.toLocal().minute.toString().padLeft(2, '0')}',
                   style: TextStyle(
                     color: color.withValues(alpha: .7),
-                    fontSize: 9,
+                    fontSize: 10,
                   ),
                 ),
                 if (m.mine)
                   Semantics(
                     label: 'Message ${m.status}',
-                    child: Text(
-                      m.status,
-                      style: TextStyle(
-                        color: m.status == 'Read'
-                            ? const Color(0xffd4e4c1)
-                            : color.withValues(alpha: .7),
-                        fontSize: 9,
-                      ),
+                    excludeSemantics: true,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          m.status == 'Read' || m.status == 'Delivered'
+                              ? Icons.done_all
+                              : AppIcons.check,
+                          size: 13,
+                          color: m.status == 'Read'
+                              ? ConversationThreadColors.read
+                              : color.withValues(alpha: .7),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          m.status,
+                          style: TextStyle(
+                            color: m.status == 'Read'
+                                ? ConversationThreadColors.read
+                                : color.withValues(alpha: .7),
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],

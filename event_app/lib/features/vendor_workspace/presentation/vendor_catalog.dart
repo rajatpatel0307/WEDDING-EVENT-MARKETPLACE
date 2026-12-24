@@ -38,7 +38,7 @@ class _CatalogState extends ConsumerState<VendorCatalogScreen> {
           await settleWorkspaceRefresh(ref.read(provider.future));
         },
         child: ListView(
-          padding: const EdgeInsets.all(21),
+          padding: vendorPagePadding(context),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             VendorHeading(
@@ -47,64 +47,93 @@ class _CatalogState extends ConsumerState<VendorCatalogScreen> {
                   ? 'Selling stock uses the same service listings and purchase reservations.'
                   : 'Manage your services, selling products and booking offers in one catalogue.',
             ),
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Search services',
-                prefixIcon: Icon(AppIcons.search),
-              ),
-              onSubmitted: (v) => setState(() {
-                search = v;
-                page = 1;
-              }),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: approval,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Approval status'),
-              items: [
-                for (final status in [
-                  '',
-                  'Draft',
-                  'Pending',
-                  'UnderReview',
-                  'Approved',
-                  'Rejected',
-                  'Suspended',
-                ])
-                  DropdownMenuItem(
-                    value: status,
-                    child: Text(status.isEmpty ? 'All statuses' : status),
+            VendorPanel(
+              title: 'Find a service',
+              icon: AppIcons.search,
+              children: [
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Search services',
+                    prefixIcon: Icon(AppIcons.search),
                   ),
+                  onSubmitted: (v) => setState(() {
+                    search = v;
+                    page = 1;
+                  }),
+                ),
+                ExpansionTile(
+                  title: const Text(
+                    'Filters & sorting',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
+                  leading: const Icon(AppIcons.filter, size: 17),
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(top: 12),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  children: [
+                    VendorResponsiveGrid(
+                      children: [
+                        DropdownButtonFormField<String>(
+                          initialValue: approval,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Approval status',
+                          ),
+                          items: [
+                            for (final status in [
+                              '',
+                              'Draft',
+                              'Pending',
+                              'UnderReview',
+                              'Approved',
+                              'Rejected',
+                              'Suspended',
+                            ])
+                              DropdownMenuItem(
+                                value: status,
+                                child: Text(
+                                  status.isEmpty ? 'All statuses' : status,
+                                ),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() {
+                            approval = v!;
+                            page = 1;
+                          }),
+                        ),
+                        DropdownButtonFormField<String>(
+                          initialValue: sort,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Sort by',
+                          ),
+                          items: [
+                            for (final pair in const [
+                              ('updated', 'Recently updated'),
+                              ('newest', 'Newest'),
+                              ('oldest', 'Oldest'),
+                              ('priceAsc', 'Price: low to high'),
+                              ('priceDesc', 'Price: high to low'),
+                              ('bookings', 'Bookings'),
+                              ('rating', 'Rating'),
+                            ])
+                              DropdownMenuItem(
+                                value: pair.$1,
+                                child: Text(pair.$2),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() {
+                            sort = v!;
+                            page = 1;
+                          }),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ],
-              onChanged: (v) => setState(() {
-                approval = v!;
-                page = 1;
-              }),
             ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: sort,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Sort by'),
-              items: [
-                for (final pair in const [
-                  ('updated', 'Recently updated'),
-                  ('newest', 'Newest'),
-                  ('oldest', 'Oldest'),
-                  ('priceAsc', 'Price: low to high'),
-                  ('priceDesc', 'Price: high to low'),
-                  ('bookings', 'Bookings'),
-                  ('rating', 'Rating'),
-                ])
-                  DropdownMenuItem(value: pair.$1, child: Text(pair.$2)),
-              ],
-              onChanged: (v) => setState(() {
-                sort = v!;
-                page = 1;
-              }),
-            ),
-            const SizedBox(height: 14),
             Wrap(
               spacing: 7,
               runSpacing: 7,
@@ -133,62 +162,83 @@ class _CatalogState extends ConsumerState<VendorCatalogScreen> {
                         onPressed: () => context.push('/vendor/services/new'),
                         child: const Text('Add Service / Product'),
                       ),
-                    if (data.rows.isEmpty) vendorEmpty(),
-                    for (final row in data.rows)
-                      VendorPanel(
-                        title: vendorText(row['name']),
-                        children: [
-                          if (row['image'] is String)
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: CachedNetworkImage(
-                                imageUrl: row['image'] as String,
-                                height: 130,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, _, _) =>
-                                    const SizedBox(height: 40),
-                              ),
-                            ),
-                          const SizedBox(height: 10),
-                          VendorBadge(vendorText(row['status'])),
-                          vendorPair('Category', row['category']),
-                          vendorPair(
-                            'Starting price',
-                            vendorMoney(row['price']),
-                          ),
-                          vendorPair(
-                            'Active',
-                            vendorFlag(row['active']) ? 'Yes' : 'No',
-                          ),
-                          vendorPair('Bookings', row['bookings']),
-                          vendorPair('Rating', row['rating']),
-                          vendorPair('Location', row['location']),
-                          if (widget.inventory)
-                            VendorInventoryCard(id: vendorText(row['id'])),
-                          Wrap(
-                            spacing: 7,
+                    const SizedBox(height: 18),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${data.total} ${widget.inventory ? (data.total == 1 ? 'inventory listing' : 'inventory listings') : (data.total == 1 ? 'service' : 'services')}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (data.rows.isEmpty)
+                      vendorEmpty(
+                        'Add a service or adjust your filters to find your listings.',
+                      ),
+                    VendorResponsiveGrid(
+                      columns: 3,
+                      minWidth: 280,
+                      children: [
+                        for (final row in data.rows)
+                          VendorPanel(
+                            title: vendorText(row['name']),
                             children: [
-                              OutlinedButton(
-                                onPressed: () => context.push(
-                                  '/vendor/services/${row['id']}',
+                              if (row['image'] is String)
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: CachedNetworkImage(
+                                    imageUrl: row['image'] as String,
+                                    height: 130,
+                                    fit: BoxFit.cover,
+                                    errorWidget: (_, _, _) =>
+                                        const SizedBox(height: 40),
+                                  ),
                                 ),
-                                child: const Text('View service'),
+                              const SizedBox(height: 10),
+                              VendorBadge(vendorText(row['status'])),
+                              vendorPair('Category', row['category']),
+                              vendorPair(
+                                'Starting price',
+                                vendorMoney(row['price']),
                               ),
-                              if ((row['actions'] as Map?)?['edit'] == true)
-                                OutlinedButton(
-                                  onPressed: () => context.push(
-                                    '/vendor/services/${row['id']}/edit',
+                              vendorPair(
+                                'Active',
+                                vendorFlag(row['active']) ? 'Yes' : 'No',
+                              ),
+                              vendorPair('Bookings', row['bookings']),
+                              vendorPair('Rating', row['rating']),
+                              vendorPair('Location', row['location']),
+                              if (widget.inventory)
+                                VendorInventoryCard(id: vendorText(row['id'])),
+                              Wrap(
+                                spacing: 7,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: () => context.push(
+                                      '/vendor/services/${row['id']}',
+                                    ),
+                                    child: const Text('View service'),
                                   ),
-                                  child: Text(
-                                    widget.inventory
-                                        ? 'Edit inventory'
-                                        : 'Edit',
-                                  ),
-                                ),
+                                  if ((row['actions'] as Map?)?['edit'] == true)
+                                    OutlinedButton(
+                                      onPressed: () => context.push(
+                                        '/vendor/services/${row['id']}/edit',
+                                      ),
+                                      child: Text(
+                                        widget.inventory
+                                            ? 'Edit inventory'
+                                            : 'Edit',
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
-                        ],
-                      ),
+                      ],
+                    ),
                     VendorPager(
                       data: data,
                       change: (p) => setState(() => page = p),
@@ -251,7 +301,7 @@ class VendorServiceScreen extends ConsumerWidget {
         ),
       ],
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           VendorMutationNotice(state),
           VendorAsync(
@@ -536,7 +586,7 @@ class _ServiceEditorState extends ConsumerState<VendorServiceEditor> {
             ),
         ],
         child: ListView(
-          padding: const EdgeInsets.all(21),
+          padding: vendorPagePadding(context),
           children: [
             const VendorHeading(
               'Service editor',
@@ -1411,9 +1461,13 @@ class VendorPackagesScreen extends ConsumerWidget {
     return VendorScaffold(
       title: 'Service Packages',
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
-          const VendorHeading('Service Packages'),
+          const VendorHeading(
+            'Service Packages',
+            description:
+                'Create thoughtful packages with clear pricing and inclusions.',
+          ),
           FilledButton(
             onPressed: () =>
                 context.push('/vendor/services/$serviceId/packages/new'),
@@ -1470,7 +1524,7 @@ class _PackageEditorState extends ConsumerState<VendorPackageEditor> {
     return VendorScaffold(
       title: widget.id == null ? 'Add package' : 'Edit package',
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           if (widget.id != null && fields == null)
             VendorAsync(
@@ -1515,44 +1569,66 @@ class _PackageEditorState extends ConsumerState<VendorPackageEditor> {
             'Service package',
             description: 'Package changes to an approved service require renewed approval.',
           ),
-          vendorField(
-            f,
-            'name',
-            'Package name',
-            required: true,
-            maxLength: 200,
+          VendorPanel(
+            title: 'Package details',
+            icon: AppIcons.layers,
+            children: [
+              vendorField(
+                f,
+                'name',
+                'Package name',
+                required: true,
+                maxLength: 200,
+              ),
+              vendorField(
+                f,
+                'description',
+                'Description',
+                lines: 3,
+                maxLength: 5000,
+              ),
+            ],
           ),
-          vendorField(
-            f,
-            'description',
-            'Description',
-            lines: 3,
-            maxLength: 5000,
+          VendorPanel(
+            title: 'Pricing & capacity',
+            icon: AppIcons.money,
+            children: [
+              VendorResponsiveGrid(
+                children: [
+                  for (final field in const [
+                    ('price', 'Price'),
+                    ('discount', 'Discount (%)'),
+                    ('minimumGuests', 'Minimum guests'),
+                    ('maximumGuests', 'Maximum guests'),
+                    ('duration', 'Duration (min)'),
+                  ])
+                    vendorField(
+                      f,
+                      field.$1,
+                      field.$2,
+                      number: true,
+                      integer: [
+                        'minimumGuests',
+                        'maximumGuests',
+                        'duration',
+                      ].contains(field.$1),
+                    ),
+                ],
+              ),
+            ],
           ),
-          for (final field in const [
-            ('price', 'Price'),
-            ('discount', 'Discount (%)'),
-            ('minimumGuests', 'Minimum guests'),
-            ('maximumGuests', 'Maximum guests'),
-            ('duration', 'Duration (minutes)'),
-          ])
-            vendorField(
-              f,
-              field.$1,
-              field.$2,
-              number: true,
-              integer: [
-                'minimumGuests',
-                'maximumGuests',
-                'duration',
-              ].contains(field.$1),
-            ),
-          for (final key in ['featured', 'active'])
-            SwitchListTile(
-              title: Text(key == 'featured' ? 'Featured' : 'Active'),
-              value: vendorFlag(f[key]),
-              onChanged: (v) => setState(() => f[key] = v),
-            ),
+          VendorPanel(
+            title: 'Visibility',
+            icon: AppIcons.eye,
+            children: [
+              for (final key in ['featured', 'active'])
+                SwitchListTile(
+                  title: Text(key == 'featured' ? 'Featured' : 'Active'),
+                  value: vendorFlag(f[key]),
+                  onChanged: (v) => setState(() => f[key] = v),
+                ),
+            ],
+          ),
           for (final item in vendorRows(f['items']).indexed)
             VendorPanel(
               key: ObjectKey(item.$2),
@@ -1591,14 +1667,21 @@ class _PackageEditorState extends ConsumerState<VendorPackageEditor> {
             ),
             child: const Text('Add package item'),
           ),
-          vendorField(
-            f,
-            'optionalItems',
-            'Optional items',
-            lines: 3,
-            maxLength: 5000,
+          const SizedBox(height: 16),
+          VendorPanel(
+            title: 'Options & terms',
+            icon: AppIcons.document,
+            children: [
+              vendorField(
+                f,
+                'optionalItems',
+                'Optional items',
+                lines: 3,
+                maxLength: 5000,
+              ),
+              vendorField(f, 'terms', 'Terms', lines: 3, maxLength: 5000),
+            ],
           ),
-          vendorField(f, 'terms', 'Terms', lines: 3, maxLength: 5000),
           VendorAsync(
             value: ref.watch(
               vendorDataProvider(

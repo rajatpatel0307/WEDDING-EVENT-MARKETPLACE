@@ -162,7 +162,7 @@ class _VerificationState extends ConsumerState<VendorVerificationScreen> {
                     !docState.busy &&
                     !docState.unknown;
                 return ListView(
-                  padding: const EdgeInsets.all(21),
+                  padding: vendorPagePadding(context),
                   children: [
                     const VendorHeading(
                       'Business verification',
@@ -206,11 +206,12 @@ class _VerificationState extends ConsumerState<VendorVerificationScreen> {
                           (2, 'Location'),
                           (3, 'Documents'),
                         ])
-                          TextButton(
-                            onPressed: state.busy
+                          ChoiceChip(
+                            selected: step == s.$1,
+                            onSelected: state.busy
                                 ? null
-                                : () => setState(() => step = s.$1),
-                            child: Text(s.$2),
+                                : (_) => setState(() => step = s.$1),
+                            label: Text(s.$2),
                           ),
                       ],
                     ),
@@ -551,7 +552,7 @@ class _ProfileState extends ConsumerState<VendorProfileScreen> {
         ),
       ],
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           VendorHeading(
             widget.business ? 'Business Profile' : 'Account Profile',
@@ -751,8 +752,16 @@ class _ResourceEditorState extends ConsumerState<VendorResourceEditor> {
           ? 'Business location'
           : '${widget.id == null ? 'Add' : 'Edit'} ${widget.kind == 'offers' ? 'offer' : 'coupon'}',
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
+          VendorHeading(
+            widget.kind == 'locations'
+                ? 'Business location'
+                : '${widget.id == null ? 'Create' : 'Edit'} ${widget.kind == 'offers' ? 'offer' : 'coupon'}',
+            description: widget.kind == 'locations'
+                ? 'Keep your business addresses and contact details current.'
+                : 'Set the details, eligibility and dates for your promotion.',
+          ),
           if (widget.id != null && fields == null)
             VendorAsync(
               value: ref.watch(provider),
@@ -804,8 +813,9 @@ class _ResourceEditorState extends ConsumerState<VendorResourceEditor> {
     final f = fields!;
     return Form(
       key: form,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: VendorPanel(
+        title: location ? 'Location details' : 'Promotion details',
+        icon: location ? AppIcons.location : AppIcons.gift,
         children: [
           vendorField(
             f,
@@ -957,9 +967,12 @@ class VendorLocationsScreen extends ConsumerWidget {
     return VendorScaffold(
       title: 'Locations',
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
-          const VendorHeading('Business locations'),
+          const VendorHeading(
+            'Business locations',
+            description: 'The places where your business comes together.',
+          ),
           FilledButton(
             onPressed: () => context.push('/vendor/locations/new'),
             child: const Text('Add location'),

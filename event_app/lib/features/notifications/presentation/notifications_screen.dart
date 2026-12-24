@@ -1,3 +1,4 @@
+import '../../vendor_workspace/presentation/vendor_components.dart';
 import '../../auth/auth_ui.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/presentation/app_feedback.dart';
@@ -56,7 +57,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           await settleWorkspaceRefresh(ref.read(provider.future));
         },
         child: ListView(
-          padding: const EdgeInsets.all(21),
+          padding:
+              ref.watch(authSessionProvider).asData?.value?.role == 'Vendor'
+              ? vendorPagePadding(context)
+              : const EdgeInsets.all(21),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             const WorkspaceHeading(
@@ -272,7 +276,9 @@ class _NotificationPreferencesScreenState
       allowVendor: true,
       title: 'Notification Preferences',
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: ref.watch(authSessionProvider).asData?.value?.role == 'Vendor'
+            ? vendorPagePadding(context)
+            : const EdgeInsets.all(21),
         children: [
           const WorkspaceHeading(
             'Your notification preferences',

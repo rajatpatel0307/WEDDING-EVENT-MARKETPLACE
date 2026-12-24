@@ -162,7 +162,7 @@ class _MediaState extends ConsumerState<VendorMediaScreen> {
     return VendorScaffold(
       title: 'Media Library',
       child: ListView(
-        padding: const EdgeInsets.all(21),
+        padding: vendorPagePadding(context),
         children: [
           const VendorHeading(
             'Media Library',
@@ -173,8 +173,9 @@ class _MediaState extends ConsumerState<VendorMediaScreen> {
             retry: () => ref.invalidate(metadata),
             builder: (raw) {
               final meta = vendorObject(raw);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              return VendorPanel(
+                title: 'Upload media',
+                icon: AppIcons.image,
                 children: [
                   Text(
                     'JPEG, PNG or WebP · up to ${meta['maxMb']} MB · ${meta['maxPerEntity']} images per entity.',
@@ -232,111 +233,125 @@ class _MediaState extends ConsumerState<VendorMediaScreen> {
               return Column(
                 children: [
                   if (d.rows.isEmpty) vendorEmpty('No images uploaded yet.'),
-                  for (final entry in d.rows.indexed)
-                    VendorPanel(
-                      title: vendorText(entry.$2['fileName']),
-                      children: [
-                        if (entry.$2['uploadStatus'] == 'Ready')
-                          VendorMediaPreview(id: vendorText(entry.$2['id'])),
-                        VendorBadge(vendorText(entry.$2['uploadStatus'])),
-                        vendorPair('Purpose', entry.$2['purpose']),
-                        if (vendorFlag(entry.$2['primary']))
-                          const VendorBadge('Primary'),
-                        Wrap(
-                          spacing: 7,
-                          runSpacing: 7,
+                  VendorResponsiveGrid(
+                    columns: 3,
+                    minWidth: 280,
+                    children: [
+                      for (final entry in d.rows.indexed)
+                        VendorPanel(
+                          title: vendorText(entry.$2['fileName']),
                           children: [
-                            OutlinedButton(
-                              onPressed: state.busy || state.unknown
-                                  ? null
-                                  : () => change(
-                                      id,
-                                      '/media/${entry.$2['id']}/primary',
-                                      'PATCH',
-                                      {},
-                                    ),
-                              child: const Text('Set primary'),
-                            ),
-                            OutlinedButton(
-                              onPressed: state.busy || state.unknown
-                                  ? null
-                                  : () async {
-                                      final name = await vendorReviewFilename(
-                                        context,
-                                        vendorText(entry.$2['fileName']),
-                                      );
-                                      if (name != null) {
-                                        await change(
-                                          id,
-                                          '/media/${entry.$2['id']}',
-                                          'PATCH',
-                                          {'fileName': name},
-                                        );
-                                      }
-                                    },
-                              child: const Text('Rename'),
-                            ),
-                            if (entry.$1 > 0 && d.total <= d.pageSize)
-                              OutlinedButton(
-                                onPressed: state.busy || state.unknown
-                                    ? null
-                                    : () async {
-                                        final order = d.rows
-                                            .map((r) => vendorText(r['id']))
-                                            .toList();
-                                        final item = order.removeAt(entry.$1);
-                                        order.insert(entry.$1 - 1, item);
-                                        await change(
-                                          id,
-                                          '/media/reorder',
-                                          'PATCH',
-                                          {
-                                            'entityType': type,
-                                            'entityId': id,
-                                            'ids': order,
-                                          },
-                                        );
-                                      },
-                                child: const Text('Move earlier'),
+                            if (entry.$2['uploadStatus'] == 'Ready')
+                              VendorMediaPreview(
+                                id: vendorText(entry.$2['id']),
                               ),
-                            TextButton(
-                              onPressed: state.busy || state.unknown || picking
-                                  ? null
-                                  : () => pick(
-                                      type,
-                                      id,
-                                      5,
-                                      replaceId: vendorText(entry.$2['id']),
-                                      replacementPurpose: vendorText(
-                                        entry.$2['purpose'],
-                                      ),
-                                    ),
-                              child: const Text('Replace image'),
-                            ),
-                            TextButton(
-                              onPressed: state.busy || state.unknown
-                                  ? null
-                                  : () async {
-                                      final reason = await vendorReason(
-                                        context,
-                                        'Delete image?',
-                                        required: false,
-                                      );
-                                      if (reason != null) {
-                                        await change(
+                            VendorBadge(vendorText(entry.$2['uploadStatus'])),
+                            vendorPair('Purpose', entry.$2['purpose']),
+                            if (vendorFlag(entry.$2['primary']))
+                              const VendorBadge('Primary'),
+                            Wrap(
+                              spacing: 7,
+                              runSpacing: 7,
+                              children: [
+                                OutlinedButton(
+                                  onPressed: state.busy || state.unknown
+                                      ? null
+                                      : () => change(
                                           id,
-                                          '/media/${entry.$2['id']}',
-                                          'DELETE',
+                                          '/media/${entry.$2['id']}/primary',
+                                          'PATCH',
                                           {},
-                                        );
-                                      }
-                                    },
-                              child: const Text('Delete'),
+                                        ),
+                                  child: const Text('Set primary'),
+                                ),
+                                OutlinedButton(
+                                  onPressed: state.busy || state.unknown
+                                      ? null
+                                      : () async {
+                                          final name =
+                                              await vendorReviewFilename(
+                                                context,
+                                                vendorText(
+                                                  entry.$2['fileName'],
+                                                ),
+                                              );
+                                          if (name != null) {
+                                            await change(
+                                              id,
+                                              '/media/${entry.$2['id']}',
+                                              'PATCH',
+                                              {'fileName': name},
+                                            );
+                                          }
+                                        },
+                                  child: const Text('Rename'),
+                                ),
+                                if (entry.$1 > 0 && d.total <= d.pageSize)
+                                  OutlinedButton(
+                                    onPressed: state.busy || state.unknown
+                                        ? null
+                                        : () async {
+                                            final order = d.rows
+                                                .map((r) => vendorText(r['id']))
+                                                .toList();
+                                            final item = order.removeAt(
+                                              entry.$1,
+                                            );
+                                            order.insert(entry.$1 - 1, item);
+                                            await change(
+                                              id,
+                                              '/media/reorder',
+                                              'PATCH',
+                                              {
+                                                'entityType': type,
+                                                'entityId': id,
+                                                'ids': order,
+                                              },
+                                            );
+                                          },
+                                    child: const Text('Move earlier'),
+                                  ),
+                                TextButton(
+                                  onPressed:
+                                      state.busy || state.unknown || picking
+                                      ? null
+                                      : () => pick(
+                                          type,
+                                          id,
+                                          5,
+                                          replaceId: vendorText(entry.$2['id']),
+                                          replacementPurpose: vendorText(
+                                            entry.$2['purpose'],
+                                          ),
+                                        ),
+                                  child: const Text('Replace image'),
+                                ),
+                                TextButton(
+                                  onPressed: state.busy || state.unknown
+                                      ? null
+                                      : () async {
+                                          final reason = await vendorReason(
+                                            context,
+                                            'Delete image?',
+                                            required: false,
+                                          );
+                                          if (reason != null) {
+                                            await change(
+                                              id,
+                                              '/media/${entry.$2['id']}',
+                                              'DELETE',
+                                              {},
+                                            );
+                                          }
+                                        },
+                                  child: const Text('Delete'),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                    ],
+                  ),
                   VendorPager(data: d, change: (p) => setState(() => page = p)),
                 ],
               );

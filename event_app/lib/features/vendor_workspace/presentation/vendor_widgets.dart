@@ -13,6 +13,8 @@ import '../../../shared/widgets/workspace_widgets.dart';
 import '../../auth/auth_ui.dart';
 import '../vendor_workspace.dart';
 import 'vendor_providers.dart';
+import 'vendor_components.dart';
+export 'vendor_components.dart';
 export '../../../shared/widgets/workspace_widgets.dart'
     show workspaceDate, workspaceMoney, indiaToday, settleWorkspaceRefresh;
 export '../../../core/theme/app_icons.dart';
@@ -76,7 +78,13 @@ class VendorScaffold extends ConsumerWidget {
           appBar: AppBar(
             title: Text(
               title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -.2,
+              ),
             ),
             leading: BackButton(
               onPressed: () async {
@@ -98,42 +106,9 @@ class VendorScaffold extends ConsumerWidget {
               ),
             ],
           ),
-          endDrawer: Drawer(
-            child: SafeArea(
-              child: ListView(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(21),
-                    child: Image.asset(
-                      AppAssets.logo,
-                      height: 60,
-                      semanticLabel: 'MarryNest',
-                    ),
-                  ),
-                  for (final link in vendorLinks)
-                    if (access.asData?.value.approved == true ||
-                        [
-                          '/vendor/profile',
-                          '/vendor/verification',
-                          '/vendor/settings',
-                        ].contains(link.$2))
-                      ListTile(
-                        title: Text(link.$1),
-                        onTap: () {
-                          Navigator.pop(context);
-                          context.push(link.$2);
-                        },
-                      ),
-                  ListTile(
-                    title: const Text('My Account'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      context.go('/account');
-                    },
-                  ),
-                ],
-              ),
-            ),
+          endDrawer: _VendorDrawer(
+            approved: access.asData?.value.approved == true,
+            businessName: user?.vendor?.businessName ?? 'Your business',
           ),
           body: SafeArea(
             child: user?.role != 'Vendor'
@@ -178,24 +153,231 @@ class VendorScaffold extends ConsumerWidget {
   }
 }
 
+class _VendorDrawer extends StatelessWidget {
+  const _VendorDrawer({required this.approved, required this.businessName});
+  final bool approved;
+  final String businessName;
+
+  @override
+  Widget build(BuildContext context) {
+    final currentPath = GoRouterState.of(context).uri.path;
+    final groups = [
+      ('WORKSPACE', vendorLinks.sublist(0, 1)),
+      ('BUSINESS & CATALOGUE', vendorLinks.sublist(1, 8)),
+      ('BOOKINGS & FINANCE', vendorLinks.sublist(8, 13)),
+      ('GROWTH & CONNECTIONS', vendorLinks.sublist(13, 19)),
+      ('YOUR ACCOUNT', vendorLinks.sublist(19)),
+    ];
+    const icons = [
+      AppIcons.grid,
+      AppIcons.store,
+      AppIcons.shield,
+      AppIcons.image,
+      AppIcons.services,
+      AppIcons.layers,
+      AppIcons.list,
+      AppIcons.calendar,
+      AppIcons.calendar,
+      AppIcons.cart,
+      AppIcons.money,
+      AppIcons.money,
+      AppIcons.document,
+      AppIcons.star,
+      AppIcons.timeline,
+      AppIcons.gift,
+      AppIcons.categories,
+      AppIcons.chat,
+      AppIcons.notification,
+      AppIcons.user,
+      AppIcons.filter,
+    ];
+    return Drawer(
+      backgroundColor: Colors.white,
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Image.asset(
+                      AppAssets.logo,
+                      height: 40,
+                      semanticLabel: 'MarryNest',
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close navigation',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(AppIcons.close, size: 18),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            VendorSurface(
+              child: Row(
+                children: [
+                  const VendorIconTile(AppIcons.store),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          businessName,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Vendor workspace',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (final group in groups)
+              if (group.$2.any(
+                (link) =>
+                    approved ||
+                    [
+                      '/vendor/profile',
+                      '/vendor/verification',
+                      '/vendor/settings',
+                    ].contains(link.$2),
+              )) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 24, 10, 8),
+                  child: Text(
+                    group.$1,
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.4,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                for (final link in group.$2)
+                  if (approved ||
+                      [
+                        '/vendor/profile',
+                        '/vendor/verification',
+                        '/vendor/settings',
+                      ].contains(link.$2))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: ListTile(
+                        selected:
+                            currentPath == link.$2 ||
+                            currentPath.startsWith('${link.$2}/'),
+                        selectedTileColor: Theme.of(context)
+                            .colorScheme
+                            .primaryContainer,
+                        leading: Icon(
+                          icons[vendorLinks.indexOf(link)],
+                          size: 18,
+                        ),
+                        title: Text(
+                          link.$1,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: const Icon(AppIcons.chevronRight, size: 14),
+                        onTap: () {
+                          Navigator.pop(context);
+                          if (currentPath != link.$2) context.push(link.$2);
+                        },
+                      ),
+                    ),
+              ],
+            const Divider(),
+            ListTile(
+              leading: const Icon(AppIcons.user, size: 18),
+              title: const Text('My Account'),
+              onTap: () {
+                Navigator.pop(context);
+                context.go('/account');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class VendorPanel extends StatelessWidget {
-  const VendorPanel({super.key, required this.title, required this.children});
+  const VendorPanel({
+    super.key,
+    required this.title,
+    required this.children,
+    this.icon,
+    this.description,
+  });
   final String title;
   final List<Widget> children;
+  final IconData? icon;
+  final String? description;
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 14),
-    child: Padding(
-      padding: const EdgeInsets.all(18),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: VendorSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          Row(
+            children: [
+              if (icon != null) ...[
+                VendorIconTile(icon!),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        height: 1.45,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -.25,
+                      ),
+                    ),
+                    if (description != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        description!,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.6,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
-          ...children,
+          const SizedBox(height: 18),
+          for (final entry in children.indexed) ...[
+            if (entry.$1 > 0) const SizedBox(height: 10),
+            entry.$2,
+          ],
         ],
       ),
     ),
@@ -236,7 +418,7 @@ class VendorBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(30),
           color: positive
               ? WorkspaceColors.positive
               : pending
@@ -273,7 +455,7 @@ class VendorHeading extends StatelessWidget {
   final String title, description;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 21),
+    padding: const EdgeInsets.only(bottom: 24),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -281,17 +463,32 @@ class VendorHeading extends StatelessWidget {
           'YOUR BUSINESS, BEAUTIFULLY CONNECTED',
           style: TextStyle(
             fontSize: 9,
+            fontWeight: FontWeight.w600,
             letterSpacing: 1.5,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 10),
         Text(
           title,
-          style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: 29,
+            height: 1.2,
+            letterSpacing: -.9,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        const SizedBox(height: 7),
-        Text(description),
+        if (description.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            description,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.7,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ],
     ),
   );
@@ -319,24 +516,67 @@ class VendorAsync extends StatelessWidget {
   );
 }
 
-Widget vendorPair(String label, Object? value) => Padding(
-  padding: const EdgeInsets.symmetric(vertical: 5),
-  child: Wrap(
-    spacing: 14,
-    runSpacing: 4,
-    children: [
-      Text(label, style: const TextStyle(color: VendorColors.muted)),
-      Text(value == null || '$value'.isEmpty ? 'Unavailable' : '$value'),
-    ],
-  ),
+Widget vendorPair(String label, Object? value) => LayoutBuilder(
+  builder: (context, constraints) {
+    final labelWidget = Text(
+      label,
+      style: TextStyle(
+        fontSize: 11,
+        height: 1.6,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+    final text = value == null || '$value'.isEmpty ? 'Unavailable' : '$value';
+    final stacked =
+        constraints.maxWidth < 260 ||
+        MediaQuery.textScalerOf(context).scale(12) > 18;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                labelWidget,
+                const SizedBox(height: 3),
+                Text(
+                  text,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.6,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 2, child: labelWidget),
+                const SizedBox(width: 16),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    text,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.6,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  },
 );
 String vendorMoney(Object? value) => workspaceMoney(MoneyValue.parse(value));
 String vendorDate(Object? value) => workspaceDate(vendorDay(value));
 Widget vendorEmpty([
   String text = 'Your records will appear here as your business grows.',
 ]) => Padding(
-  padding: const EdgeInsets.all(24),
-  child: Text(text, textAlign: TextAlign.center),
+  padding: const EdgeInsets.symmetric(vertical: 12),
+  child: VendorEmptyState(message: text),
 );
 
 class VendorPager extends StatelessWidget {

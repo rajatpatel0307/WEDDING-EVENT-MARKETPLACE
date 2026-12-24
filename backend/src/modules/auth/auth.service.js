@@ -17,6 +17,7 @@ import {
   email,
   phone,
   password,
+  profileUpdate,
 } from "./auth.validation.js";
 import { hashPassword, verifyPassword } from "./password.service.js";
 import { sendOtp, consumeOtp } from "./otp.service.js";
@@ -64,6 +65,26 @@ export function publicUser(user) {
     vendor: user.vendor,
   };
 }
+export async function updateProfile(input, ctx) {
+  const user = requireAuth(ctx);
+  const parsed = profileUpdate.safeParse(input);
+  if (!parsed.success) fail("Please check your profile details. Names must be within 100 characters.");
+  const data = parsed.data;
+  if (data.expectedUserId !== user.id) {
+    fail("Your account changed. Please reopen your profile.", "UNAUTHENTICATED");
+  }
+  const fields = {
+    firstName: data.firstName,
+    lastName: data.lastName,
+    updatedAt: new Date(),
+  };
+  if (data.profilePhotoToken !== undefined) {
+    fields.profilePhotoUrl = profilePhotoUrl(data.profilePhotoToken, user.email);
+  }
+  await user.update(fields);
+  return response("Profile updated.", publicUser(user));
+}
+
 export async function register(input, role, ctx) {
   if (!["CUSTOMER", "VENDOR"].includes(role))
     fail(

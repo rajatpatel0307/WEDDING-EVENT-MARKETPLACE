@@ -211,7 +211,10 @@ class WorkspaceHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          eyebrow,
+          Theme.of(context).extension<VendorWorkspaceStyle>() != null &&
+                  eyebrow == 'YOUR CELEBRATION, BEAUTIFULLY PLANNED'
+              ? 'YOUR BUSINESS, BEAUTIFULLY CONNECTED'
+              : eyebrow,
           style: const TextStyle(
             fontSize: 9,
             letterSpacing: 1.6,
@@ -221,10 +224,18 @@ class WorkspaceHeading extends StatelessWidget {
         const SizedBox(height: 7),
         Text(
           title,
-          style: AppTypography.display.copyWith(
-            fontSize: 30,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+          style: Theme.of(context).extension<VendorWorkspaceStyle>() != null
+              ? const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 29,
+                  height: 1.2,
+                  letterSpacing: -.9,
+                  fontWeight: FontWeight.w600,
+                )
+              : AppTypography.display.copyWith(
+                  fontSize: 30,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
         ),
         if (description != null)
           Padding(
@@ -255,10 +266,19 @@ class WorkspacePanel extends StatelessWidget {
             if (title != null) ...[
               Text(
                 title!,
-                style: AppTypography.display.copyWith(
-                  fontSize: 24,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                style:
+                    Theme.of(context).extension<VendorWorkspaceStyle>() != null
+                    ? const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 15,
+                        height: 1.45,
+                        letterSpacing: -.25,
+                        fontWeight: FontWeight.w600,
+                      )
+                    : AppTypography.display.copyWith(
+                        fontSize: 24,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
               ),
               const SizedBox(height: 14),
             ],

@@ -9,6 +9,7 @@ import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/auth/presentation/screens/password_screens.dart';
 import '../../features/auth/presentation/screens/legal_screen.dart';
 import '../../features/auth/presentation/screens/account_screen.dart';
+import '../../features/auth/presentation/screens/edit_profile_screen.dart';
 import '../../features/auth/presentation/feature_access_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/marketplace/presentation/explore_screen.dart';
@@ -302,6 +303,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ChatScreen(id: s.pathParameters['id']!.toLowerCase()),
       ),
       ...vendorRoutes(),
+      GoRoute(
+        path: '/account/edit',
+        builder: (_, _) => const EditProfileScreen(),
+      ),
       for (final path in ['/account/settings'])
         GoRoute(
           path: path,

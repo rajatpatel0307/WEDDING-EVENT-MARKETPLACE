@@ -69,6 +69,7 @@ export const resolvers = {
         "verifyResetOtp",
         "resetPassword",
         "changePassword",
+        "updateProfile",
       ].map((name) => [name, (_, a, c) => auth[name](a.input, c)]),
     ),
     logout: (_, a, c) => auth.logout(c),

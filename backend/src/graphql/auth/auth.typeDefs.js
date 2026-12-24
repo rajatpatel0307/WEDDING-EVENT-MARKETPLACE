@@ -20,6 +20,7 @@ export const typeDefs = `#graphql
   input ResetOtpInput { identifier: String!, code: String! }
   input ResetPasswordInput { resetToken: String!, password: String!, confirmPassword: String! }
   input ChangePasswordInput { currentPassword: String!, password: String!, confirmPassword: String! }
+  input UpdateProfileInput { expectedUserId: ID!, firstName: String!, lastName: String!, profilePhotoToken: String }
   input UploadDocumentInput { email: String!, name: String!, base64: String! }
   input ReviewVendorInput { id: ID!, status: String!, reason: String, notes: String, expectedStatus: String }
   type Query { me: User, serviceCategories: [String!]!, adminVendors(offset: Int): [Vendor!]!, vendorWorkspace: Vendor!, adminDocument(id: ID!): DownloadedDocument! }
@@ -39,6 +40,7 @@ export const typeDefs = `#graphql
     refreshToken: AuthResponse!
     uploadProfilePhoto(input: UploadPhotoInput!): UploadedPhoto!
     updateProfilePhoto(uploadToken: String!): AuthResponse!
+    updateProfile(input: UpdateProfileInput!): AuthResponse!
     uploadVendorDocument(input: UploadDocumentInput!): UploadedDocument!
     reviewVendor(input: ReviewVendorInput!): Vendor!
   }

@@ -31,6 +31,12 @@ export const password = z
     "Password exceeds bcrypt byte limit",
   );
 export const email = z.string().trim().toLowerCase().email().max(320);
+export const profileUpdate = z.object({
+  expectedUserId: z.guid(),
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().max(100),
+  profilePhotoToken: z.string().min(1).max(3000).optional(),
+}).strict();
 export const phone = z
   .string()
   .trim()

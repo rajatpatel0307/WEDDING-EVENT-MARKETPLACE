@@ -127,6 +127,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                             children: [
                               _ProfileCard(
                                 user: user,
+                                onEdit: _refreshing || _signingOut
+                                    ? null
+                                    : () => context.push('/account/edit'),
                                 photoUrl: ref
                                     .watch(appConfigProvider)
                                     .mediaUrl(user.profilePhotoUrl),
@@ -233,9 +236,10 @@ class _SupportContact extends StatelessWidget {
 }
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.user, this.photoUrl});
+  const _ProfileCard({required this.user, this.photoUrl, this.onEdit});
   final AuthUser user;
   final String? photoUrl;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -260,6 +264,7 @@ class _ProfileCard extends StatelessWidget {
             ),
     );
     return Container(
+      key: const ValueKey('account-profile-card'),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
@@ -379,6 +384,14 @@ class _ProfileCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: onEdit,
+                    icon: const Icon(AppIcons.user, size: 17),
+                    label: const Text('Edit profile'),
+                  ),
+                ),
               ],
             ),
           ),
