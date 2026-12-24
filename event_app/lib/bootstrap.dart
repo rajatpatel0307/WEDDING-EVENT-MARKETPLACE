@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,8 +9,11 @@ import 'features/notifications/data/push_service.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializePush();
   runApp(
     const ProviderScope(retry: noAutomaticProviderRetry, child: MarryNestApp()),
   );
+  // Notification setup must not delay the first Flutter frame.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(initializePush());
+  });
 }

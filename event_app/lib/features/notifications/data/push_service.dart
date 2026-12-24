@@ -33,7 +33,12 @@ FirebaseOptions? firebaseOptions() {
   );
 }
 
-Future<bool> initializePush() async {
+Future<bool>? _pushInitialization;
+
+Future<bool> initializePush() => _pushInitialization ??= _initializePush()
+    .whenComplete(() => _pushInitialization = null);
+
+Future<bool> _initializePush() async {
   if (!pushConfigured || (!Platform.isAndroid && !Platform.isIOS)) return false;
   try {
     if (Firebase.apps.isEmpty) {

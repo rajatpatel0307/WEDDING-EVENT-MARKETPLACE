@@ -48,5 +48,6 @@ flutter:
         - asset: assets/fonts/Gelasio-Italic.ttf
           style: italic
   assets:
+    - assets/branding/
     - assets/images/
     - assets/videos/

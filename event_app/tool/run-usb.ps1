@@ -1,4 +1,8 @@
-param([string]$DeviceId)
+param(
+    [string]$DeviceId,
+    [ValidateSet('profile', 'debug')]
+    [string]$BuildMode = 'profile'
+)
 
 $ErrorActionPreference = 'Stop'
 $appRoot = Split-Path -Parent $PSScriptRoot
@@ -30,7 +34,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Unable to forward the local backend on port 80
 
 Push-Location $appRoot
 try {
-    & flutter run -d $DeviceId --dart-define-from-file=config/development.usb.json
+    & flutter run -d $DeviceId "--$BuildMode" --dart-define-from-file=config/development.usb.json
     if ($LASTEXITCODE -ne 0) { throw 'Flutter could not run the app.' }
 } finally {
     Pop-Location
