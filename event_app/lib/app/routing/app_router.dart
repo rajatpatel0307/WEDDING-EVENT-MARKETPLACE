@@ -12,6 +12,7 @@ import '../../features/auth/presentation/screens/account_screen.dart';
 import '../../features/auth/presentation/feature_access_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/marketplace/presentation/explore_screen.dart';
+import '../../features/marketplace/marketplace_ui.dart' show ExploreFilters;
 import '../../features/marketplace/presentation/categories_screen.dart';
 import '../../features/services/presentation/service_details_screen.dart';
 import '../../features/vendors/presentation/vendor_details_screen.dart';
@@ -173,6 +174,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/vendors/:id',
         builder: (_, s) => VendorDetailsScreen(id: s.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'services',
+            builder: (_, state) => ExploreScreen(
+              showBack: true,
+              initialFilters: ExploreFilters(
+                vendor: state.pathParameters['id']!,
+                vendorName: state.uri.queryParameters['name'] ?? '',
+                category: state.uri.queryParameters['category'] ?? '',
+              ),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: '/packages/:id',

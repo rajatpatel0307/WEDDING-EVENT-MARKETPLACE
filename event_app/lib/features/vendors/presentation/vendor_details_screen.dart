@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/presentation/app_feedback.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../design_system/components/ui_components.dart';
@@ -89,17 +92,17 @@ class _ContactBar extends StatelessWidget {
   );
 }
 
-class _VendorProfile extends StatefulWidget {
+class _VendorProfile extends ConsumerStatefulWidget {
   const _VendorProfile({super.key, required this.details});
   final VendorDetails details;
   @override
-  State<_VendorProfile> createState() => _VendorProfileState();
+  ConsumerState<_VendorProfile> createState() => _VendorProfileState();
 }
 
-class _VendorProfileState extends State<_VendorProfile> {
+class _VendorProfileState extends ConsumerState<_VendorProfile> {
   final _overview = GlobalKey(), _services = GlobalKey();
   String _section = 'Overview';
-  String? _selectedSpeciality;
+  String? _openingSpeciality;
   bool _aboutExpanded = false;
   bool _specialitiesExpanded = true;
   bool _servicesExpanded = true;
@@ -128,33 +131,58 @@ class _VendorProfileState extends State<_VendorProfile> {
       if (label == 'Overview') _aboutExpanded = true;
       if (label == 'Services') {
         _servicesExpanded = true;
-        _selectedSpeciality = null;
       }
     });
     _scrollTo(target);
   }
 
-  void _openSpeciality(String? speciality) {
-    setState(() {
-      _selectedSpeciality = speciality;
-      _servicesExpanded = true;
-      _section = 'Services';
-    });
-    _scrollTo(_services);
+  Future<void> _openSpeciality(MarketplaceCategory speciality) async {
+    if (_openingSpeciality != null) return;
+    setState(() => _openingSpeciality = speciality.name);
+    try {
+      final catalog = await ref.read(catalogProvider.future);
+      if (!mounted) return;
+      final category = catalog.categories
+          .where(
+            (category) =>
+                category.name.trim().toLowerCase() ==
+                speciality.name.trim().toLowerCase(),
+          )
+          .firstOrNull;
+      if (category == null || category.id.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const AppSnackBar(
+            content: Text('This speciality is currently unavailable.'),
+          ),
+        );
+        return;
+      }
+      final vendor = widget.details.vendor;
+      context.push(
+        Uri(
+          path: '/vendors/${Uri.encodeComponent(vendor.id)}/services',
+          queryParameters: {'category': category.id, 'name': vendor.name},
+        ).toString(),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ref.invalidate(catalogProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const AppSnackBar(
+          content: Text('Could not load categories. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _openingSpeciality = null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    // Keep the category lookup alive while a speciality is being opened.
+    ref.watch(catalogProvider);
     final details = widget.details;
-    final services = _selectedSpeciality == null
-        ? details.services
-        : details.services
-              .where(
-                (service) =>
-                    service.category?.trim().toLowerCase() ==
-                    _selectedSpeciality!.trim().toLowerCase(),
-              )
-              .toList();
+    final services = details.services;
     return SingleChildScrollView(
       key: const PageStorageKey('vendor-profile-scroll'),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -271,29 +299,79 @@ class _VendorProfileState extends State<_VendorProfile> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 for (final category in details.categories)
-                                  FilterChip(
-                                    key: ValueKey(
-                                      'vendor-speciality-${category.name}',
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Semantics(
+                                      child: Material(
+                                        color: AppColors.background,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          side: const BorderSide(
+                                            color: AppColors.linkBorder,
+                                          ),
+                                        ),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: InkWell(
+                                          key: ValueKey(
+                                            'vendor-speciality-${category.name}',
+                                          ),
+                                          onTap: _openingSpeciality != null
+                                              ? null
+                                              : () => _openSpeciality(category),
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              minHeight: 52,
+                                            ),
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 13,
+                                                  ),
+                                              child: Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      category.name,
+                                                      style: const TextStyle(
+                                                        fontSize: 13,
+                                                        height: 1.5,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                        color:
+                                                            AppColors.homeText,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  if (_openingSpeciality ==
+                                                      category.name)
+                                                    const SizedBox.square(
+                                                      dimension: 18,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                            strokeWidth: 2,
+                                                          ),
+                                                    )
+                                                  else
+                                                    const Icon(
+                                                      AppIcons.chevronRight,
+                                                      size: 18,
+                                                      color: AppColors.primary,
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    label: Text(
-                                      category.name,
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    selected:
-                                        _selectedSpeciality == category.name,
-                                    selectedColor: AppColors.blush,
-                                    backgroundColor: AppColors.background,
-                                    checkmarkColor: AppColors.primary,
-                                    side: const BorderSide(
-                                      color: AppColors.linkBorder,
-                                    ),
-                                    onSelected: (_) =>
-                                        _openSpeciality(category.name),
                                   ),
                               ],
                             ),
@@ -313,41 +391,19 @@ class _VendorProfileState extends State<_VendorProfile> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_selectedSpeciality != null) ...[
-                        Text(
-                          '$_selectedSpeciality services',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.heading,
-                          ),
+                      const Text(
+                        'Explore this vendor\'s published offerings.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.5,
+                          color: AppColors.muted,
                         ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            key: const ValueKey('vendor-clear-speciality'),
-                            onPressed: () => _openSpeciality(null),
-                            icon: const Icon(AppIcons.close, size: 14),
-                            label: const Text('Show all services'),
-                          ),
-                        ),
-                      ] else ...[
-                        const Text(
-                          'Explore this vendor\'s published offerings.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.5,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
+                      ),
+                      const SizedBox(height: 16),
                       if (services.isEmpty)
                         _ProfileEmpty(
                           icon: AppIcons.services,
-                          title: _selectedSpeciality == null
-                              ? 'No published services yet'
-                              : 'No published $_selectedSpeciality services yet',
+                          title: 'No published services yet',
                           description:
                               'New services from this vendor will appear here.',
                         )
@@ -355,7 +411,7 @@ class _VendorProfileState extends State<_VendorProfile> {
                         ResponsiveCards(
                           minimumWidth: 140,
                           children: [
-                            for (final service in services)
+                            for (final service in services.take(6))
                               ServiceCard(
                                 listing: service,
                                 onTap: () => openListing(context, service),

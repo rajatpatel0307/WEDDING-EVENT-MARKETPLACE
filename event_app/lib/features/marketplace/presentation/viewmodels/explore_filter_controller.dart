@@ -29,6 +29,11 @@ class ExploreFilterController extends Notifier<ExploreFilters> {
     );
   }
 
+  void apply(ExploreFilters filters) {
+    _timer?.cancel();
+    state = filters;
+  }
+
   void openCategory(String category, {String type = 'services'}) {
     _timer?.cancel();
     state = ExploreFilters(category: category, type: type);
