@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/providers/bootstrap_provider.dart';
 import 'launch_motion.dart';
+import 'launch_palette.dart';
 
 final launchExperienceEnabledProvider = Provider<bool>((ref) => true);
 
@@ -123,65 +124,68 @@ class _LaunchExperienceState extends ConsumerState<LaunchExperience>
         WidgetsBinding.instance.ensureVisualUpdate();
       }
     });
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ExcludeFocus(
-          excluding: !_finished,
-          child: ExcludeSemantics(
+    final theme = Theme.of(context);
+    final darkSurface = theme.brightness == Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: darkSurface
+            ? Brightness.light
+            : Brightness.dark,
+        statusBarBrightness: darkSurface ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: theme.scaffoldBackgroundColor,
+        systemNavigationBarIconBrightness: darkSurface
+            ? Brightness.light
+            : Brightness.dark,
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(
             excluding: !_finished,
-            child: IgnorePointer(
-              ignoring: !_finished,
-              child: FadeTransition(opacity: _exit, child: widget.child),
+            child: ExcludeSemantics(
+              excluding: !_finished,
+              child: IgnorePointer(
+                ignoring: !_finished,
+                child: FadeTransition(opacity: _exit, child: widget.child),
+              ),
             ),
           ),
-        ),
-        if (!_finished)
-          Positioned.fill(
-            child: FadeTransition(
-              opacity: ReverseAnimation(_exit),
-              child: LaunchBrand(animation: _intro),
+          if (!_finished)
+            Positioned.fill(
+              child: FadeTransition(
+                opacity: ReverseAnimation(_exit),
+                child: LaunchBrand(animation: _intro),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-/// A finite, local-asset-only reveal. It remains still when startup takes longer.
+/// A finite reveal using local artwork and lightweight gradients.
 class LaunchBrand extends StatelessWidget {
   const LaunchBrand({super.key, required this.animation});
-
   final Animation<double> animation;
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.background,
-      systemNavigationBarIconBrightness: Brightness.dark,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarColor: LaunchPalette.background,
+      systemNavigationBarIconBrightness: Brightness.light,
     ),
     child: Material(
-      color: AppColors.background,
+      color: LaunchPalette.background,
       child: Semantics(
         label: 'MarryNest. Preparing your celebration.',
         child: ExcludeSemantics(
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment(0, -.15),
-                      radius: .85,
-                      colors: [Color(0xFFFFFDF9), AppColors.background],
-                    ),
-                  ),
-                ),
-              ),
               Positioned.fill(child: LaunchAtmosphere(animation: animation)),
               SafeArea(
                 child: LayoutBuilder(
@@ -194,28 +198,40 @@ class LaunchBrand extends StatelessWidget {
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 32,
+                            horizontal: 28,
                             vertical: 28,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: compact
-                                ? MainAxisAlignment.center
-                                : MainAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              if (!compact)
-                                SizedBox(height: bounds.maxHeight * .19),
                               LaunchEmblem(
                                 animation: animation,
-                                size: compact ? 112 : 164,
-                                lift: compact
-                                    ? 0
-                                    : bounds.maxHeight * .31 - 110,
+                                size: compact ? 120 : 184,
+                                lift: compact ? 0 : 52,
                               ),
-                              SizedBox(height: compact ? 12 : 28),
+                              SizedBox(height: compact ? 18 : 32),
                               _Reveal(
                                 animation: animation,
-                                begin: .28,
+                                begin: .12,
+                                end: .6,
+                                child: const Text(
+                                  'FOR YOUR BEAUTIFULLY EVER AFTER',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.sans,
+                                    fontSize: 8,
+                                    letterSpacing: 1.7,
+                                    height: 1.7,
+                                    fontWeight: FontWeight.w500,
+                                    color: LaunchPalette.gold,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              _Reveal(
+                                animation: animation,
+                                begin: .2,
                                 end: .72,
                                 child: Text.rich(
                                   const TextSpan(
@@ -224,65 +240,62 @@ class LaunchBrand extends StatelessWidget {
                                       TextSpan(
                                         text: 'Nest',
                                         style: TextStyle(
-                                          color: AppColors.primary,
-                                          fontStyle: FontStyle.italic,
+                                          color: LaunchPalette.rose,
+                                          fontWeight: FontWeight.w400,
                                         ),
                                       ),
                                     ],
                                   ),
                                   textAlign: TextAlign.center,
-                                  // This is the visual wordmark; the launch has
-                                  // its own accessible brand announcement.
+                                  // The logotype has its own semantic brand announcement.
                                   textScaler: TextScaler.noScaling,
-                                  style: AppTypography.display.copyWith(
-                                    fontSize: compact ? 36 : 44,
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.sans,
+                                    fontSize: compact ? 36 : 46,
+                                    fontWeight: FontWeight.w600,
                                     height: 1.15,
-                                    letterSpacing: -1.8,
-                                    color: AppColors.heading,
+                                    letterSpacing: -2,
+                                    color: LaunchPalette.ivory,
                                   ),
                                 ),
                               ),
-                              SizedBox(height: compact ? 8 : 12),
+                              const SizedBox(height: 12),
                               _Reveal(
                                 animation: animation,
-                                begin: .42,
-                                end: .84,
+                                begin: .32,
+                                end: .82,
                                 child: const Text(
-                                  'A beautiful beginning.\nA celebration that feels like you.',
+                                  'Your moments. Beautifully together.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: AppTypography.sans,
                                     fontSize: 13,
-                                    height: 1.8,
-                                    color: AppColors.muted,
+                                    height: 1.7,
+                                    color: LaunchPalette.muted,
                                   ),
                                 ),
                               ),
-                              SizedBox(height: compact ? 16 : 36),
+                              SizedBox(height: compact ? 22 : 34),
                               _Reveal(
                                 animation: animation,
-                                begin: .58,
+                                begin: .46,
                                 end: 1,
-                                child: const Column(
+                                child: const Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 8,
                                   children: [
-                                    SizedBox(
-                                      width: 52,
-                                      child: Divider(
-                                        color: AppColors.rating,
-                                        thickness: 1,
-                                      ),
+                                    _LaunchPill(
+                                      icon: AppIcons.calendar,
+                                      label: 'Plan',
                                     ),
-                                    SizedBox(height: 18),
-                                    Text(
-                                      'PLAN  ·  BOOK  ·  CELEBRATE',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w500,
-                                        letterSpacing: 2,
-                                        height: 1.8,
-                                        color: AppColors.eyebrow,
-                                      ),
+                                    _LaunchPill(
+                                      icon: AppIcons.heart,
+                                      label: 'Book',
+                                    ),
+                                    _LaunchPill(
+                                      icon: AppIcons.flower,
+                                      label: 'Celebrate',
                                     ),
                                   ],
                                 ),
@@ -303,6 +316,38 @@ class LaunchBrand extends StatelessWidget {
   );
 }
 
+class _LaunchPill extends StatelessWidget {
+  const _LaunchPill({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    decoration: BoxDecoration(
+      color: LaunchPalette.ivory.withValues(alpha: .045),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: LaunchPalette.ivory.withValues(alpha: .12)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12, color: LaunchPalette.rose),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: AppTypography.sans,
+            fontSize: 10,
+            height: 1.2,
+            color: LaunchPalette.ivory,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _Reveal extends StatelessWidget {
   const _Reveal({
     required this.animation,
@@ -310,7 +355,6 @@ class _Reveal extends StatelessWidget {
     required this.end,
     required this.child,
   });
-
   final Animation<double> animation;
   final double begin, end;
   final Widget child;
@@ -324,7 +368,7 @@ class _Reveal extends StatelessWidget {
       opacity: reveal,
       child: SlideTransition(
         position: Tween(
-          begin: const Offset(0, .12),
+          begin: const Offset(0, .08),
           end: Offset.zero,
         ).animate(reveal),
         child: child,

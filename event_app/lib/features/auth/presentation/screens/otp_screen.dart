@@ -11,6 +11,8 @@ import '../../auth.dart';
 import '../viewmodels/auth_form_view_model.dart';
 import '../viewmodels/session_controller.dart';
 import '../widgets/auth_components.dart';
+import '../widgets/auth_entry_scaffold.dart';
+import '../widgets/auth_recovery_steps.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({super.key, this.reset = false});
@@ -126,170 +128,217 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final state = ref.watch(authFormProvider(_key)),
         resend = ref.watch(authFormProvider('resend-$_key'));
     final busy = state.isLoading || resend.isLoading;
-    return AuthScaffold(
-      child: Form(
-        key: _form,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              margin: const EdgeInsets.only(bottom: 14),
-              decoration: BoxDecoration(
-                color: AppColors.authIconSurface,
-                border: Border.all(color: AppColors.authIconBorder),
-                borderRadius: AppRadius.authIcon,
+    return AuthEntryScaffold(
+      icon: AppIcons.mailCheck,
+      eyebrow: 'ONE SMALL STEP',
+      title: widget.reset ? 'Verify OTP' : 'Check your inbox.',
+      subtitle: 'Enter the six-digit code sent to your registered email.',
+      child: AutofillGroup(
+        child: Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (widget.reset) const AuthRecoverySteps(step: 2),
+              AuthErrorBox(
+                error: state.error ?? resend.error,
+                message: _localError,
               ),
-              child: const Icon(
-                AppIcons.mailCheck,
-                size: 24,
-                color: AppColors.authIcon,
+              AuthField(
+                modern: true,
+                leadingIcon: AppIcons.mail,
+                label: widget.reset
+                    ? 'Registered email or phone'
+                    : 'Email address',
+                name: 'identifier',
+                controller: _identifier,
+                placeholder: widget.reset
+                    ? 'Email or phone number'
+                    : 'you@example.com',
+                keyboardType: widget.reset
+                    ? TextInputType.text
+                    : TextInputType.emailAddress,
+                maxLength: 320,
+                validator: widget.reset
+                    ? AuthValidators.identifier
+                    : AuthValidators.email,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => setState(() {}),
+                enabled: !busy,
               ),
-            ),
-            const AuthEyebrow('ONE SMALL STEP'),
-            AuthTitle(widget.reset ? 'Verify OTP' : 'Check your inbox.'),
-            const AuthIntro(
-              'Enter the six-digit code sent to your registered email. Your code expires in 10 minutes.',
-            ),
-            AuthErrorBox(
-              error: state.error ?? resend.error,
-              message: _localError,
-            ),
-            AuthField(
-              label: widget.reset
-                  ? 'Registered email or phone'
-                  : 'Email address',
-              name: 'identifier',
-              controller: _identifier,
-              keyboardType: widget.reset
-                  ? TextInputType.text
-                  : TextInputType.emailAddress,
-              maxLength: 320,
-              validator: widget.reset
-                  ? AuthValidators.identifier
-                  : AuthValidators.email,
-              enabled: !busy,
-            ),
-            const SizedBox(height: 7),
-            const Text(
-              'Verification code',
-              style: TextStyle(fontSize: 11, color: AppColors.authText),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                for (var i = 0; i < 6; i++)
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(right: i < 5 ? 6 : 0),
-                      child: Focus(
-                        onKeyEvent: (node, event) {
-                          if (event is KeyDownEvent) {
-                            if (event.logicalKey ==
-                                    LogicalKeyboardKey.backspace &&
-                                _digits[i].text.isEmpty &&
-                                i > 0) {
-                              _focus[i - 1].requestFocus();
-                              return KeyEventResult.handled;
-                            }
-                            if (event.logicalKey ==
-                                    LogicalKeyboardKey.arrowLeft &&
-                                i > 0) {
-                              _focus[i - 1].requestFocus();
-                              return KeyEventResult.handled;
-                            }
-                            if (event.logicalKey ==
-                                    LogicalKeyboardKey.arrowRight &&
-                                i < 5) {
-                              _focus[i + 1].requestFocus();
-                              return KeyEventResult.handled;
-                            }
-                          }
-                          return KeyEventResult.ignored;
-                        },
-                        child: Semantics(
-                          label: 'Digit ${i + 1}',
-                          child: TextField(
-                            key: ValueKey('otp-$i'),
-                            controller: _digits[i],
-                            focusNode: _focus[i],
-                            enabled: !busy,
-                            keyboardType: TextInputType.number,
-                            textAlign: TextAlign.center,
-                            autofillHints: i == 0
-                                ? const [AutofillHints.oneTimeCode]
-                                : null,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(6 - i),
-                            ],
-                            onChanged: (value) => _fill(value, i),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              color: AppColors.primary,
-                            ),
-                            decoration: const InputDecoration(
-                              fillColor: AppColors.otpSurface,
-                              contentPadding: EdgeInsets.symmetric(
-                                vertical: 10,
-                                horizontal: 0,
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: AppRadius.otp,
-                                borderSide: BorderSide(
-                                  color: AppColors.otpBorder,
-                                ),
-                              ),
-                            ),
-                          ),
+              const SizedBox(height: 4),
+              const Text(
+                'Verification code',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.authText,
+                ),
+              ),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, bounds) {
+                  final columns =
+                      MediaQuery.textScalerOf(context).scale(12) > 18 ? 3 : 6;
+                  final width = (bounds.maxWidth - 8 * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 10,
+                    children: [
+                      for (var i = 0; i < 6; i++)
+                        SizedBox(width: width, child: _digit(i, busy)),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Your code expires in 10 minutes. You can paste all six digits into the first box.',
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.6,
+                  color: AppColors.muted,
+                ),
+              ),
+              const SizedBox(height: 20),
+              AuthSubmit(
+                modern: true,
+                label: 'Verify code',
+                busy: state.isLoading,
+                enabled: !resend.isLoading && _code.length == 6,
+                onPressed: _submit,
+              ),
+              const SizedBox(height: 14),
+              Center(
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text(
+                      'Didn’t receive a code?',
+                      style: TextStyle(fontSize: 11, color: AppColors.muted),
+                    ),
+                    TextButton(
+                      onPressed:
+                          _seconds > 0 || busy || _identifier.text.isEmpty
+                          ? null
+                          : _resend,
+                      child: Text(
+                        resend.isLoading
+                            ? 'Sending…'
+                            : _seconds > 0
+                            ? 'Resend in ${_seconds}s'
+                            : 'Resend code',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color:
+                              _seconds > 0 || busy || _identifier.text.isEmpty
+                              ? AppColors.muted
+                              : AppColors.authLink,
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            AuthSubmit(
-              label: 'Verify code',
-              busy: state.isLoading,
-              enabled: !resend.isLoading && _code.length == 6,
-              onPressed: _submit,
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                const Text(
-                  'Didn’t receive a code?',
-                  style: TextStyle(fontSize: 11),
+                  ],
                 ),
-                TextButton(
-                  onPressed: _seconds > 0 || busy || _identifier.text.isEmpty
-                      ? null
-                      : _resend,
-                  child: Text(
-                    resend.isLoading
-                        ? 'Sending…'
-                        : _seconds > 0
-                        ? 'Resend in ${_seconds}s'
-                        : 'Resend code',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.authLink,
-                    ),
-                  ),
+              ),
+              Center(
+                child: AuthBackLink(
+                  label: widget.reset
+                      ? 'Change email / phone'
+                      : 'Back to sign in',
+                  path: widget.reset ? '/auth/forgot-password' : '/auth/login',
                 ),
-              ],
-            ),
-            AuthBackLink(
-              label: widget.reset ? 'Change email / phone' : 'Back to sign in',
-              path: widget.reset ? '/auth/forgot-password' : '/auth/login',
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  Widget _digit(int index, bool busy) => Focus(
+    onKeyEvent: (node, event) {
+      if (event is KeyDownEvent) {
+        if (event.logicalKey == LogicalKeyboardKey.backspace &&
+            _digits[index].text.isEmpty &&
+            index > 0) {
+          _focus[index - 1].requestFocus();
+          return KeyEventResult.handled;
+        }
+        if (event.logicalKey == LogicalKeyboardKey.arrowLeft && index > 0) {
+          _focus[index - 1].requestFocus();
+          return KeyEventResult.handled;
+        }
+        if (event.logicalKey == LogicalKeyboardKey.arrowRight && index < 5) {
+          _focus[index + 1].requestFocus();
+          return KeyEventResult.handled;
+        }
+      }
+      return KeyEventResult.ignored;
+    },
+    child: Semantics(
+      label: 'Digit ${index + 1} of 6',
+      child: TextField(
+        key: ValueKey('otp-$index'),
+        controller: _digits[index],
+        focusNode: _focus[index],
+        enabled: !busy,
+        keyboardType: TextInputType.number,
+        textAlign: TextAlign.center,
+        textInputAction: index == 5
+            ? TextInputAction.done
+            : TextInputAction.next,
+        autofillHints: index == 0 ? const [AutofillHints.oneTimeCode] : null,
+        autocorrect: false,
+        enableSuggestions: false,
+        enableIMEPersonalizedLearning: false,
+        cursorColor: AppColors.primary,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(6 - index),
+        ],
+        onChanged: (value) => _fill(value, index),
+        onSubmitted: (_) {
+          if (busy) return;
+          if (index == 5) {
+            _submit();
+          } else {
+            _focus[index + 1].requestFocus();
+          }
+        },
+        style: const TextStyle(
+          fontSize: 24,
+          height: 1.2,
+          fontWeight: FontWeight.w600,
+          color: AppColors.primary,
+        ),
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: _digits[index].text.isEmpty
+              ? AppColors.authIconSurface
+              : AppColors.authRoleSelected,
+          constraints: const BoxConstraints(minHeight: 56),
+          hintText: '–',
+          hintStyle: const TextStyle(fontSize: 18, color: AppColors.otpBorder),
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 14,
+            horizontal: 0,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.otpBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+          ),
+          disabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.fieldBorder),
+          ),
+        ),
+      ),
+    ),
+  );
 }

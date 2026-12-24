@@ -8,6 +8,7 @@ import '../../auth.dart';
 import '../viewmodels/auth_form_view_model.dart';
 import '../viewmodels/session_controller.dart';
 import '../widgets/auth_components.dart';
+import '../widgets/auth_entry_scaffold.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.redirect = '/home'});
@@ -54,15 +55,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(authFormProvider('login'));
     final error = state.error;
-    return AuthScaffold(
+    return AuthEntryScaffold(
+      eyebrow: 'WELCOME TO MARRYNEST',
+      title: 'Welcome back.',
+      subtitle: 'Sign in to bring your celebration to life.',
       child: AutofillGroup(
         child: Form(
           key: _form,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AuthEyebrow('WELCOME TO MARRYNEST'),
-              const AuthIntro('Sign in to bring your celebration to life.'),
               AuthErrorBox(error: error),
               if (error is AuthFailure && error.code == 'EMAIL_UNVERIFIED')
                 TextButton(
@@ -75,6 +77,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: const Text('Verify your email →'),
                 ),
               AuthField(
+                modern: true,
+                leadingIcon: AppIcons.mail,
                 label: 'Email or phone number',
                 name: 'identifier',
                 controller: _identifier,
@@ -82,9 +86,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 maxLength: 320,
                 validator: AuthValidators.identifier,
                 autofillHints: const [AutofillHints.username],
+                textInputAction: TextInputAction.next,
                 enabled: !state.isLoading,
               ),
               AuthField(
+                modern: true,
+                leadingIcon: AppIcons.lock,
                 label: 'Password',
                 name: 'password',
                 controller: _password,
@@ -93,107 +100,104 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 maxLength: 72,
                 validator: AuthValidators.loginPassword,
                 autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: state.isLoading ? null : (_) => _submit(),
                 enabled: !state.isLoading,
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Your private planning space',
-                      style: TextStyle(fontSize: 10, color: AppColors.authText),
-                    ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => context.push('/auth/forgot-password'),
+                  child: const Text(
+                    'Forgot password?',
+                    style: TextStyle(fontSize: 12, color: AppColors.authLink),
                   ),
-                  TextButton(
-                    onPressed: () => context.push('/auth/forgot-password'),
-                    child: const Text(
-                      'Forgot password?',
-                      style: TextStyle(fontSize: 10, color: AppColors.authLink),
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 10.5),
+              const SizedBox(height: 8),
               AuthSubmit(
+                modern: true,
                 label: 'Sign in',
                 busy: state.isLoading,
                 onPressed: _submit,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               const Row(
                 children: [
-                  Expanded(child: Divider(color: Colors.white)),
+                  Expanded(child: Divider(color: AppColors.rule)),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
-                      'New beginnings await',
-                      style: TextStyle(fontSize: 9, color: AppColors.authText),
-                    ),
-                  ),
-                  Expanded(child: Divider(color: Colors.white)),
-                ],
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Flexible(
-                    child: Text(
                       'New to MarryNest?',
-                      style: TextStyle(fontSize: 11),
+                      style: TextStyle(fontSize: 11, color: AppColors.muted),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => context.push('/auth/signup'),
-                    child: const Text(
-                      'Create an account ↗',
-                      style: TextStyle(fontSize: 11, color: AppColors.authLink),
-                    ),
-                  ),
+                  Expanded(child: Divider(color: AppColors.rule)),
                 ],
               ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(
-                  color: AppColors.authInvite,
-                  border: Border.all(color: AppColors.authInviteBorder),
-                  borderRadius: AppRadius.control,
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => context.push('/auth/signup'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(44, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    side: const BorderSide(color: AppColors.linkBorder),
+                  ),
+                  child: const Text(
+                    'Create an account ↗',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Make beautiful celebrations your business.',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.authInviteHeading,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Connect with couples looking for someone like you.',
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: AppColors.authText,
-                            ),
-                          ),
-                        ],
-                      ),
+              ),
+              const SizedBox(height: 18),
+              Tooltip(
+                message: 'Join as a vendor',
+                child: OutlinedButton(
+                  onPressed: () => context.push('/auth/signup?role=vendor'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.all(13),
+                    backgroundColor: AppColors.authInvite,
+                    side: const BorderSide(color: AppColors.authInviteBorder),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    IconButton(
-                      tooltip: 'Join as a vendor',
-                      onPressed: () => context.push('/auth/signup?role=vendor'),
-                      icon: const Icon(
-                        AppIcons.arrow,
-                        size: 20,
-                        color: AppColors.authLink,
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(AppIcons.store, size: 22, color: AppColors.authIcon),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Make beautiful celebrations your business.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.authInviteHeading,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Join MarryNest as a vendor.',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 8),
+                      Icon(AppIcons.arrow, size: 18, color: AppColors.authLink),
+                    ],
+                  ),
                 ),
               ),
             ],

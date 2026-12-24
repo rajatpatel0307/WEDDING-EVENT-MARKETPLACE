@@ -142,6 +142,10 @@ class AuthField extends StatefulWidget {
     this.enabled = true,
     this.onChanged,
     this.hint,
+    this.modern = false,
+    this.leadingIcon,
+    this.textInputAction,
+    this.onFieldSubmitted,
   });
   final String label, name;
   final TextEditingController controller;
@@ -152,6 +156,10 @@ class AuthField extends StatefulWidget {
   final List<String>? autofillHints;
   final int? maxLength;
   final ValueChanged<String>? onChanged;
+  final bool modern;
+  final IconData? leadingIcon;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onFieldSubmitted;
   @override
   State<AuthField> createState() => _AuthFieldState();
 }
@@ -160,19 +168,19 @@ class _AuthFieldState extends State<AuthField> {
   bool _visible = false;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: EdgeInsets.only(bottom: widget.modern ? 16 : 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           widget.label,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
+          style: TextStyle(
+            fontSize: widget.modern ? 12 : 11,
+            fontWeight: widget.modern ? FontWeight.w600 : FontWeight.w500,
             color: AppColors.authText,
           ),
         ),
-        const SizedBox(height: 3.5),
+        SizedBox(height: widget.modern ? 7 : 3.5),
         TextFormField(
           key: ValueKey(widget.name),
           controller: widget.controller,
@@ -182,11 +190,13 @@ class _AuthFieldState extends State<AuthField> {
           keyboardType: widget.keyboardType,
           autofillHints: widget.autofillHints,
           maxLength: widget.maxLength,
+          textInputAction: widget.textInputAction,
+          onFieldSubmitted: widget.onFieldSubmitted,
           obscureText: widget.password && !_visible,
           autocorrect: !widget.password,
           enableSuggestions: !widget.password,
-          style: const TextStyle(
-            fontSize: 12,
+          style: TextStyle(
+            fontSize: widget.modern ? 14 : 12,
             height: 1.6,
             color: AppColors.heading,
             fontWeight: FontWeight.w500,
@@ -194,6 +204,9 @@ class _AuthFieldState extends State<AuthField> {
           decoration: InputDecoration(
             hintText: widget.placeholder,
             counterText: '',
+            prefixIcon: widget.leadingIcon == null
+                ? null
+                : Icon(widget.leadingIcon, size: 18, color: AppColors.authIcon),
             suffixIcon: widget.password
                 ? IconButton(
                     tooltip: _visible ? 'Hide password' : 'Show password',
@@ -231,22 +244,32 @@ class AuthSubmit extends StatelessWidget {
     required this.onPressed,
     this.busy = false,
     this.enabled = true,
+    this.modern = false,
   });
   final String label;
   final VoidCallback onPressed;
   final bool busy, enabled;
+  final bool modern;
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
     child: FilledButton(
       onPressed: busy || !enabled ? null : onPressed,
       style: ButtonStyle(
+        minimumSize: modern
+            ? WidgetStateProperty.all(const Size(44, 52))
+            : null,
+        shape: modern
+            ? WidgetStateProperty.all(
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              )
+            : null,
         textStyle: WidgetStateProperty.all(
-          const TextStyle(
+          TextStyle(
             fontFamily: AppTypography.sans,
-            fontSize: 12,
+            fontSize: modern ? 14 : 12,
             height: 1.6,
-            fontWeight: FontWeight.w500,
+            fontWeight: modern ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
         backgroundColor: WidgetStateProperty.resolveWith(

@@ -8,6 +8,8 @@ import '../../auth.dart';
 import '../viewmodels/auth_form_view_model.dart';
 import '../viewmodels/session_controller.dart';
 import '../widgets/auth_components.dart';
+import '../widgets/auth_entry_scaffold.dart';
+import '../widgets/auth_recovery_steps.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -41,35 +43,41 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(authFormProvider('forgot'));
-    return AuthScaffold(
+    return AuthEntryScaffold(
+      icon: AppIcons.key,
+      eyebrow: 'RECOVER YOUR ACCOUNT',
+      title: 'Forgot Password?',
+      subtitle: 'Enter your registered email or phone number and we’ll send you a verification code.',
       child: Form(
         key: _form,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _FormIcon(AppIcons.key),
-            const AuthTitle('Forgot Password?'),
-            const AuthIntro(
-              'Enter your registered email or phone number and we’ll send you a verification code.',
-            ),
+            const AuthRecoverySteps(step: 1),
             AuthErrorBox(error: state.error),
             AuthField(
+              modern: true,
               label: 'Email / Phone',
               name: 'identifier',
+              leadingIcon: AppIcons.mail,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: state.isLoading ? null : (_) => _submit(),
               controller: _identifier,
-              placeholder: 'Email or phone with country code',
+              placeholder: 'Email or phone number',
+              hint: 'For phone numbers, include the country code.',
               maxLength: 320,
               validator: AuthValidators.identifier,
               autofillHints: const [AutofillHints.username],
               enabled: !state.isLoading,
             ),
             AuthSubmit(
+              modern: true,
               label: 'Send OTP',
               busy: state.isLoading,
               onPressed: _submit,
             ),
             const SizedBox(height: 14),
-            const AuthBackLink(),
+            const Center(child: AuthBackLink()),
           ],
         ),
       ),
@@ -119,21 +127,25 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(authFormProvider('reset'));
-    return AuthScaffold(
+    return AuthEntryScaffold(
+      icon: AppIcons.lock,
+      eyebrow: 'CREATE A NEW PASSWORD',
+      title: 'A fresh start.',
+      subtitle: 'Choose a strong password to keep your account protected.',
       child: Form(
         key: _form,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _FormIcon(AppIcons.lock),
-            const AuthTitle('A fresh start.'),
-            const AuthIntro(
-              'Choose a strong password to keep your account protected.',
-            ),
+            const AuthRecoverySteps(step: 3),
             AuthErrorBox(error: state.error),
             AuthField(
+              modern: true,
               label: 'New Password',
               name: 'password',
+              leadingIcon: AppIcons.lock,
+              placeholder: 'Create a new password',
+              textInputAction: TextInputAction.next,
               controller: _password,
               password: true,
               maxLength: 72,
@@ -143,8 +155,13 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             ),
             const PasswordGuidance(),
             AuthField(
+              modern: true,
               label: 'Confirm Password',
               name: 'confirmPassword',
+              leadingIcon: AppIcons.lock,
+              placeholder: 'Re-enter your new password',
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: state.isLoading ? null : (_) => _submit(),
               controller: _confirm,
               password: true,
               maxLength: 72,
@@ -155,32 +172,16 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               enabled: !state.isLoading,
             ),
             AuthSubmit(
+              modern: true,
               label: 'Reset Password',
               busy: state.isLoading,
               onPressed: _submit,
             ),
             const SizedBox(height: 14),
-            const AuthBackLink(),
+            const Center(child: AuthBackLink()),
           ],
         ),
       ),
     );
   }
-}
-
-class _FormIcon extends StatelessWidget {
-  const _FormIcon(this.icon);
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 48,
-    height: 48,
-    margin: const EdgeInsets.only(bottom: 14),
-    decoration: BoxDecoration(
-      color: AppColors.authIconSurface,
-      border: Border.all(color: AppColors.authIconBorder),
-      borderRadius: AppRadius.authIcon,
-    ),
-    child: Icon(icon, size: 23, color: AppColors.authIcon),
-  );
 }

@@ -8,6 +8,7 @@ import '../../auth.dart';
 import '../viewmodels/auth_form_view_model.dart';
 import '../viewmodels/session_controller.dart';
 import '../widgets/auth_components.dart';
+import '../widgets/auth_entry_scaffold.dart';
 import '../widgets/profile_photo_picker.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -95,87 +96,47 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final legal = ref.watch(legalVersionsProvider);
     final photo = ref.watch(profilePhotoProvider(_email.text.trim()));
     final uploading = !_vendor && photo.isLoading;
-    return AuthScaffold(
+    return AuthEntryScaffold(
+      eyebrow: 'LET’S MAKE SOMETHING BEAUTIFUL',
+      title: _vendor ? 'Grow with MarryNest.' : 'Your story begins here.',
+      subtitle: _vendor
+          ? 'Create your account, then complete your business profile from your dashboard.'
+          : 'A little about you. A world of possibilities.',
       child: AutofillGroup(
         child: Form(
           key: _form,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AuthEyebrow('LET’S MAKE SOMETHING BEAUTIFUL'),
-              AuthTitle(
-                _vendor ? 'Grow with MarryNest.' : 'Your story begins here.',
+              const Text(
+                'Create your account as',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.heading,
+                ),
               ),
-              AuthIntro(
-                _vendor
-                    ? 'Create your account, then complete your business profile from your dashboard.'
-                    : 'A little about you. A world of possibilities.',
+              const SizedBox(height: 10),
+              AuthRoleSelector(
+                vendor: _vendor,
+                onChanged: state.isLoading || uploading
+                    ? null
+                    : (vendor) {
+                        setState(() => _vendor = vendor);
+                        ref.invalidate(authFormProvider('register'));
+                      },
               ),
-              Row(
-                children: [
-                  for (final vendor in [false, true])
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(right: vendor ? 0 : 8),
-                        child: OutlinedButton(
-                          onPressed: state.isLoading || uploading
-                              ? null
-                              : () {
-                                  setState(() => _vendor = vendor);
-                                  ref.invalidate(authFormProvider('register'));
-                                },
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: _vendor == vendor
-                                ? AppColors.authRoleSelected
-                                : Colors.white,
-                            foregroundColor: _vendor == vendor
-                                ? AppColors.authLink
-                                : AppColors.muted,
-                            side: BorderSide(
-                              color: _vendor == vendor
-                                  ? AppColors.authRoleBorder
-                                  : AppColors.authRoleIdleBorder,
-                            ),
-                            padding: const EdgeInsets.all(10),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                vendor ? AppIcons.store : AppIcons.heart,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 7),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      vendor ? 'Vendor' : 'Customer',
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    Text(
-                                      vendor
-                                          ? 'Offer your services'
-                                          : 'Plan your celebration',
-                                      style: const TextStyle(fontSize: 8),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (_vendor == vendor)
-                                const Icon(AppIcons.check, size: 15),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 22),
               AuthErrorBox(error: state.error, message: _localError),
+              const AuthEntrySection(
+                title: 'Your details',
+                icon: AppIcons.user,
+              ),
               _FieldPair(
                 first: AuthField(
+                  modern: true,
                   label: 'First Name',
+                  placeholder: 'First name',
                   name: 'firstName',
                   controller: _first,
                   maxLength: 100,
@@ -184,7 +145,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   enabled: !state.isLoading,
                 ),
                 second: AuthField(
+                  modern: true,
                   label: 'Last Name',
+                  placeholder: 'Last name',
                   name: 'lastName',
                   controller: _last,
                   maxLength: 100,
@@ -194,8 +157,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
               ),
               AuthField(
+                modern: true,
                 label: 'Email',
                 name: 'email',
+                leadingIcon: AppIcons.mail,
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 placeholder: 'you@example.com',
@@ -205,14 +170,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 enabled: !state.isLoading && !uploading,
                 onChanged: (_) => setState(() {}),
               ),
-              if (!_vendor)
-                ProfilePhotoPicker(
-                  email: _email.text.trim(),
-                  enabled: !state.isLoading,
-                ),
               AuthField(
+                modern: true,
                 label: 'Phone Number',
                 name: 'phone',
+                leadingIcon: AppIcons.phone,
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 placeholder: '+919876543210',
@@ -222,10 +184,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 hint: 'Include your country code, without spaces.',
                 enabled: !state.isLoading,
               ),
+              if (!_vendor)
+                ProfilePhotoPicker(
+                  email: _email.text.trim(),
+                  enabled: !state.isLoading,
+                ),
+              const SizedBox(height: 8),
+              const AuthEntrySection(
+                title: 'Account security',
+                icon: AppIcons.lock,
+              ),
               _FieldPair(
+                wideOnly: true,
                 first: AuthField(
+                  modern: true,
                   label: 'Password',
+                  placeholder: 'Create a password',
                   name: 'password',
+                  leadingIcon: AppIcons.lock,
                   controller: _password,
                   password: true,
                   maxLength: 72,
@@ -234,8 +210,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   enabled: !state.isLoading,
                 ),
                 second: AuthField(
+                  modern: true,
                   label: 'Confirm Password',
+                  placeholder: 'Re-enter your password',
                   name: 'confirmPassword',
+                  leadingIcon: AppIcons.lock,
                   controller: _confirm,
                   password: true,
                   maxLength: 72,
@@ -247,55 +226,70 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
               ),
               const PasswordGuidance(),
-              legal.when(
-                loading: () => const LinearProgressIndicator(
-                  semanticsLabel: 'Loading legal document versions',
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.authInvite,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.authInviteBorder),
                 ),
-                error: (e, _) => Column(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AuthErrorBox(error: e),
-                    TextButton(
-                      onPressed: () => ref.invalidate(legalVersionsProvider),
-                      child: const Text('Try again'),
+                    legal.when(
+                      loading: () => const LinearProgressIndicator(
+                        semanticsLabel: 'Loading legal document versions',
+                      ),
+                      error: (e, _) => Column(
+                        children: [
+                          AuthErrorBox(error: e),
+                          TextButton(
+                            onPressed: () =>
+                                ref.invalidate(legalVersionsProvider),
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                      data: (_) => const SizedBox.shrink(),
+                    ),
+                    _Agreement(
+                      label: 'Terms & Conditions',
+                      value: _terms,
+                      onLink: () => context.push('/terms'),
+                      onChanged: !legal.hasValue || state.isLoading
+                          ? null
+                          : (value) => setState(() {
+                              _terms = value;
+                              _termsVersion = value
+                                  ? legal.value!
+                                        .where((v) => v.type == 'terms')
+                                        .firstOrNull
+                                        ?.id
+                                  : null;
+                            }),
+                    ),
+                    _Agreement(
+                      label: 'Privacy Policy',
+                      value: _privacy,
+                      onLink: () => context.push('/privacy'),
+                      onChanged: !legal.hasValue || state.isLoading
+                          ? null
+                          : (value) => setState(() {
+                              _privacy = value;
+                              _privacyVersion = value
+                                  ? legal.value!
+                                        .where((v) => v.type == 'privacy')
+                                        .firstOrNull
+                                        ?.id
+                                  : null;
+                            }),
                     ),
                   ],
                 ),
-                data: (_) => const SizedBox.shrink(),
-              ),
-              _Agreement(
-                label: 'Terms & Conditions',
-                value: _terms,
-                onLink: () => context.push('/terms'),
-                onChanged: !legal.hasValue || state.isLoading
-                    ? null
-                    : (value) => setState(() {
-                        _terms = value;
-                        _termsVersion = value
-                            ? legal.value!
-                                  .where((v) => v.type == 'terms')
-                                  .firstOrNull
-                                  ?.id
-                            : null;
-                      }),
-              ),
-              _Agreement(
-                label: 'Privacy Policy',
-                value: _privacy,
-                onLink: () => context.push('/privacy'),
-                onChanged: !legal.hasValue || state.isLoading
-                    ? null
-                    : (value) => setState(() {
-                        _privacy = value;
-                        _privacyVersion = value
-                            ? legal.value!
-                                  .where((v) => v.type == 'privacy')
-                                  .firstOrNull
-                                  ?.id
-                            : null;
-                      }),
               ),
               const SizedBox(height: 12),
               AuthSubmit(
+                modern: true,
                 label: 'Create account',
                 busy: state.isLoading,
                 enabled: !uploading && legal.hasValue,
@@ -329,20 +323,29 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 }
 
 class _FieldPair extends StatelessWidget {
-  const _FieldPair({required this.first, required this.second});
+  const _FieldPair({
+    required this.first,
+    required this.second,
+    this.wideOnly = false,
+  });
   final Widget first, second;
+  final bool wideOnly;
+
   @override
-  Widget build(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(12) > 19
-      ? Column(children: [first, second])
-      : Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: first),
-            const SizedBox(width: 10),
-            Expanded(child: second),
-          ],
-        );
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) =>
+        bounds.maxWidth < (wideOnly ? 440 : 300) ||
+            MediaQuery.textScalerOf(context).scale(12) > 18
+        ? Column(children: [first, second])
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: first),
+              const SizedBox(width: 12),
+              Expanded(child: second),
+            ],
+          ),
+  );
 }
 
 class _Agreement extends StatelessWidget {
