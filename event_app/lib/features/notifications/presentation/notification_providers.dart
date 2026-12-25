@@ -9,8 +9,16 @@ import '../../auth/auth_ui.dart';
 import '../../../app/di/phase5_providers.dart';
 export '../../../app/di/phase5_providers.dart'
     show notificationRepositoryProvider, pushServiceProvider;
-import '../../../core/config/push_config.dart';
 import '../domain/notification_models.dart';
+import '../domain/push_registration_service.dart';
+
+final phoneNotificationStatusProvider =
+    FutureProvider.autoDispose<PhoneNotificationStatus>((ref) {
+      if (ref.watch(communicationIdentityProvider) == null) {
+        return const PhoneNotificationStatus();
+      }
+      return ref.watch(pushServiceProvider).status();
+    });
 
 typedef NotificationQuery = ({int page, String category, bool unread});
 final notificationPreferencesProvider =
@@ -66,16 +74,20 @@ final communicationLifecycleProvider = Provider<void>((ref) {
   final owner = ref.watch(communicationIdentityProvider);
   final push = ref.watch(pushServiceProvider);
   ref.listen(authSessionProvider, (_, next) {
-    if (!next.isLoading && next.asData?.value == null && pushConfigured) {
+    if (!next.isLoading && next.asData?.value == null) {
       push.disable().catchError((_) {});
     }
   });
-  if (owner != null && pushConfigured) {
+  if (owner != null) {
     scheduleMicrotask(() {
       push.start(owner).catchError((_) => false);
     });
   }
   ref.listen(socketSignalsProvider, (_, next) {
+    final signal = next.asData?.value;
+    if (signal?.event == 'new_notification') {
+      unawaited(push.receive(signal!.payload['id'] as String?));
+    }
     if ([
       'connected',
       'new_notification',

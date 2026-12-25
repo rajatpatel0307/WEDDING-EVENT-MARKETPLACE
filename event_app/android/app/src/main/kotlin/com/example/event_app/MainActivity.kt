@@ -1,8 +1,11 @@
 package com.example.event_app
 
 import android.animation.ValueAnimator
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.animation.DecelerateInterpolator
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -12,6 +15,7 @@ class MainActivity : FlutterActivity() {
     private var nativeSplashExited = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
     private val launchWaiters = mutableListOf<MethodChannel.Result>()
     private var launchChannel: MethodChannel? = null
+    private var notificationsChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,6 +41,26 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        notificationsChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "marrynest/notifications"
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                if (call.method == "openSettings") {
+                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:$packageName"))
+                    }
+                    startActivity(intent)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         launchChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "marrynest/launch"
@@ -60,6 +84,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        notificationsChannel?.setMethodCallHandler(null)
         launchChannel?.setMethodCallHandler(null)
         launchWaiters.forEach {
             it.error("ACTIVITY_DESTROYED", "Launch activity closed", null)

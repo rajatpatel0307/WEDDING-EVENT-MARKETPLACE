@@ -6,7 +6,6 @@ import '../../../../app/di/providers.dart';
 import '../../../../core/utils/request_cancellation.dart';
 import '../../auth.dart';
 import '../../../notifications/notifications_ui.dart';
-import '../../../notifications/notifications.dart' show pushConfigured;
 
 class SessionController extends AsyncNotifier<AuthUser?> {
   Timer? _timer;
@@ -71,12 +70,10 @@ class SessionController extends AsyncNotifier<AuthUser?> {
     _generation++;
     _timer?.cancel();
     try {
-      if (pushConfigured) {
-        try {
-          await ref.read(pushServiceProvider).disable();
-        } catch (_) {
-          /* Server session revocation remains authoritative. */
-        }
+      try {
+        await ref.read(pushServiceProvider).disable();
+      } catch (_) {
+        /* Server session revocation remains authoritative. */
       }
       await ref.read(authRepositoryProvider).logout();
     } finally {

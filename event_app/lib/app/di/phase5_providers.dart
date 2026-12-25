@@ -55,6 +55,12 @@ final pushServiceProvider = Provider<PushRegistrationService>((ref) {
       if (!ref.mounted || ref.read(communicationIdentityProvider) != owner) {
         return;
       }
+      try {
+        await ref.read(notificationRepositoryProvider).markRead(id);
+      } catch (_) {}
+      if (!ref.mounted || ref.read(communicationIdentityProvider) != owner) {
+        return;
+      }
       refreshNotifications(ref);
       ref
           .read(appRouterProvider)
@@ -85,6 +91,17 @@ final pushServiceProvider = Provider<PushRegistrationService>((ref) {
                 '/chat/$visible',
                 ref.read(authSessionProvider).asData?.value?.role ?? 'Customer',
               );
+    },
+    onOpenInbox: () async {
+      if (ref.read(communicationIdentityProvider) == null) return;
+      ref
+          .read(appRouterProvider)
+          .push(
+            communicationPath(
+              '/notifications',
+              ref.read(authSessionProvider).asData?.value?.role ?? 'Customer',
+            ),
+          );
     },
   );
   ref.onDispose(service.dispose);

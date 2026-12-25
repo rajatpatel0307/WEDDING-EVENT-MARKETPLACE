@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../../shared/widgets/workspace_widgets.dart';
 import '../domain/notification_models.dart';
 import 'notification_providers.dart';
+import 'device_notification_card.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -67,6 +68,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               'Notifications',
               description: 'Stay close to every update.',
             ),
+            const DeviceNotificationCard(),
             Wrap(
               spacing: 7,
               runSpacing: 7,
@@ -80,30 +82,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               .markRead(null),
                         ),
                   child: const Text('Mark all as read'),
-                ),
-                OutlinedButton(
-                  onPressed: busy
-                      ? null
-                      : () => action(() async {
-                          final owner = ref.read(communicationIdentityProvider);
-                          if (owner != null) {
-                            final enabled = await ref
-                                .read(pushServiceProvider)
-                                .start(owner, requestPermission: true);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                AppSnackBar(
-                                  content: Text(
-                                    enabled
-                                        ? 'Notification permissions saved.'
-                                        : 'Device notifications are unavailable or not permitted. Your in-app inbox is still available.',
-                                  ),
-                                ),
-                              );
-                            }
-                          }
-                        }),
-                  child: const Text('Enable device notifications'),
                 ),
                 TextButton(
                   onPressed: () => context.push(

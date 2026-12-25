@@ -1,7 +1,20 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies {
+        if (project.file("google-services.json").exists()) {
+            classpath("com.google.gms:google-services:4.4.4")
+        }
+    }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 android {

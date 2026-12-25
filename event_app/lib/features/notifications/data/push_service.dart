@@ -14,6 +14,7 @@ import '../../../core/utils/transaction_id.dart';
 import '../../payments/payments.dart';
 import '../domain/notification_models.dart';
 import 'notification_repository.dart';
+import 'device_notifications.dart';
 
 const _storage = FlutterSecureStorage();
 const _bindingKey = 'mn_push_binding';
@@ -51,36 +52,12 @@ Future<bool> _initializePush() async {
   }
 }
 
-int notificationLocalId(String id) =>
-    id.codeUnits.fold(0, (hash, c) => ((hash * 31) + c) & 0x7fffffff);
 Future<FlutterLocalNotificationsPlugin> localNotifications({
   void Function(String?)? onTap,
 }) async {
-  final plugin = FlutterLocalNotificationsPlugin();
-  await plugin.initialize(
-    settings: const InitializationSettings(
-      android: AndroidInitializationSettings('ic_notification'),
-      iOS: DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      ),
-    ),
-    onDidReceiveNotificationResponse: (r) => onTap?.call(r.payload),
-  );
-  await plugin
-      .resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin
-      >()
-      ?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          'marrynest_updates',
-          'MarryNest updates',
-          description: 'Private account activity',
-          importance: Importance.high,
-        ),
-      );
-  return plugin;
+  final device = DeviceNotifications();
+  await device.initialize(onTap: onTap);
+  return device.plugin;
 }
 
 Future<void> presentPush(
@@ -110,18 +87,12 @@ Future<void> presentPush(
     id: notificationLocalId(hint.notificationId),
     title: 'MarryNest',
     body: 'You have an account update. Open MarryNest to view it.',
-    notificationDetails: const NotificationDetails(
-      android: AndroidNotificationDetails(
-        'marrynest_updates',
-        'MarryNest updates',
-        importance: Importance.high,
-        priority: Priority.high,
-        visibility: NotificationVisibility.private,
-      ),
-      iOS: DarwinNotificationDetails(),
-    ),
+    notificationDetails: phoneNotificationDetails(),
     payload: jsonEncode(message.data),
   );
+  if (await _storage.read(key: _bindingKey) != raw) {
+    await plugin.cancel(id: notificationLocalId(hint.notificationId));
+  }
 }
 
 @pragma('vm:entry-point')
@@ -140,90 +111,263 @@ class PushService implements PushRegistrationService {
     this.onTap,
     this.onUpdate, {
     this.suppressForeground,
-  });
+    this.onOpenInbox,
+    DeviceNotifications? device,
+  }) : device = device ?? DeviceNotifications();
   final NotificationRepository repository;
   final Future<void> Function(String) onTap;
   final void Function() onUpdate;
   final Future<bool> Function(String notificationId)? suppressForeground;
+  final Future<void> Function()? onOpenInbox;
+  final DeviceNotifications device;
   final _subscriptions = <StreamSubscription<dynamic>>[];
-  FlutterLocalNotificationsPlugin? _local;
-  String? _owner, _registration;
+  final _known = <String>{};
+  String? _owner, _registration, _handledLaunch;
   int _epoch = 0;
+  bool _remoteReady = false, _seeded = false;
   Future<void>? _registering;
+  Future<bool>? _starting;
+  Future<void> _alerts = Future.value();
+
   @override
-  Future<bool> start(String owner, {bool requestPermission = false}) async {
+  Future<bool> start(String owner, {bool requestPermission = false}) {
+    if (_starting != null && _owner == owner && !requestPermission) {
+      return _starting!;
+    }
+    final task = _start(owner, requestPermission: requestPermission);
+    _starting = task;
+    return task.whenComplete(() {
+      if (identical(_starting, task)) _starting = null;
+    });
+  }
+
+  Future<bool> _start(String owner, {required bool requestPermission}) async {
+    if (_owner == owner && _registration != null && !requestPermission) {
+      try {
+        if (await device.allowed()) return true;
+      } catch (_) {}
+    }
     final e = ++_epoch;
     _owner = owner;
-    if (!await initializePush() || e != _epoch) return false;
-    final messaging = FirebaseMessaging.instance;
-    final settings = requestPermission
-        ? await messaging.requestPermission()
-        : await messaging.getNotificationSettings();
-    if (e != _epoch) return false;
-    if (![
-      AuthorizationStatus.authorized,
-      AuthorizationStatus.provisional,
-    ].contains(settings.authorizationStatus)) {
-      await disable();
-      return false;
-    }
-    _local = await localNotifications(
-      onTap: (payload) {
-        handleTap(payload);
-      },
-    );
-    if (e != _epoch) return false;
-    final raw = await _storage.read(key: _bindingKey);
-    final binding = raw == null ? null : jsonObject(jsonDecode(raw));
-    _registration = binding?['owner'] == owner
-        ? binding!['registration'] as String?
-        : null;
-    _registration ??= transactionId();
-    if (Platform.isIOS && await messaging.getAPNSToken() == null) return false;
-    // The shared backend uses FCM registration tokens, not installation IDs.
-    // ignore: deprecated_member_use
-    final token = await messaging.getToken();
-    if (e != _epoch || token == null) return false;
-    _registering = _register(owner, token, e);
-    await _registering;
-    if (e != _epoch) return false;
-    for (final s in _subscriptions) {
-      await s.cancel();
+    _registration = null;
+    _remoteReady = false;
+    _known.clear();
+    _seeded = false;
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
     }
     _subscriptions.clear();
-    _subscriptions.add(
+    try {
+      await device.initialize(
+        onTap: (payload) {
+          unawaited(handleTap(payload));
+        },
+      );
+      if (e != _epoch) return false;
+      if (!await device.allowed(request: requestPermission)) {
+        if (e == _epoch) {
+          try {
+            await disable();
+          } catch (_) {}
+        }
+        return false;
+      }
+      if (e != _epoch) return false;
+      final raw = await _storage.read(key: _bindingKey);
+      final binding = raw == null ? null : jsonObject(jsonDecode(raw));
+      if (binding != null && binding['owner'] != owner) {
+        await device.cancelAll();
+        _handledLaunch = null;
+      }
+      if (e != _epoch) return false;
+      _registration = binding?['owner'] == owner
+          ? binding!['registration'] as String?
+          : null;
+      _registration ??= transactionId();
+      await _storeBinding(owner);
+      if (e != _epoch) return false;
+      try {
+        final initial = await repository.inbox(1, 'all', false);
+        if (e != _epoch) return false;
+        _known.addAll(initial.rows.map((n) => n.id));
+        _seeded = true;
+      } catch (_) {
+        /* A network outage must not block OS permission setup. */
+      }
+      final launch = await device.launchPayload();
+      if (e != _epoch) return false;
+      if (launch != null && launch != _handledLaunch) {
+        _handledLaunch = launch;
+        await handleTap(launch);
+      }
+      if (!pushConfigured || !await initializePush() || e != _epoch) {
+        return e == _epoch;
+      }
+      final messaging = FirebaseMessaging.instance;
+      if (Platform.isIOS && await messaging.getAPNSToken() == null) return true;
       // ignore: deprecated_member_use
-      messaging.onTokenRefresh.listen((token) {
-        _registering = _register(owner, token, e).catchError((_) {});
-      }),
+      final token = await messaging.getToken();
+      if (e != _epoch || token == null) return e == _epoch;
+      _registering = _register(owner, token, e);
+      await _registering;
+      if (e != _epoch) return false;
+      _remoteReady = true;
+      _subscriptions.add(
+        // ignore: deprecated_member_use
+        messaging.onTokenRefresh.listen((token) {
+          _registering = _register(owner, token, e).catchError((_) {});
+        }),
+      );
+      _subscriptions.add(
+        FirebaseMessaging.onMessage.listen((message) {
+          if (e != _epoch) return;
+          onUpdate();
+          _alerts = _alerts
+              .catchError((_) {})
+              .then((_) async {
+                if (e != _epoch) return;
+                final hint = PushHint.parse(message.data);
+                if (hint != null &&
+                    await suppressForeground?.call(hint.notificationId) ==
+                        true) {
+                  if (e == _epoch) await _remember(hint.notificationId);
+                  return;
+                }
+                if (e == _epoch) await presentPush(message, device.plugin);
+              })
+              .catchError((_) {});
+        }),
+      );
+      _subscriptions.add(
+        FirebaseMessaging.onMessageOpenedApp.listen((message) {
+          unawaited(handleTap(jsonEncode(message.data)));
+        }),
+      );
+      final initial = await messaging.getInitialMessage();
+      if (initial != null && e == _epoch) {
+        await handleTap(jsonEncode(initial.data));
+      }
+      return e == _epoch;
+    } catch (_) {
+      // Local notifications remain available when remote registration is unavailable.
+      return e == _epoch && _registration != null;
+    }
+  }
+
+  Future<void> _storeBinding(String owner) => _storage.write(
+    key: _bindingKey,
+    value: jsonEncode({'owner': owner, 'registration': _registration}),
+  );
+
+  @override
+  Future<PhoneNotificationStatus> status() async {
+    try {
+      return PhoneNotificationStatus(
+        enabled: await device.allowed(),
+        backgroundReady: _remoteReady,
+      );
+    } catch (_) {
+      return const PhoneNotificationStatus();
+    }
+  }
+
+  @override
+  Future<void> openSettings() => device.openSettings();
+
+  @override
+  Future<bool> testNotification() async {
+    final e = _epoch, owner = _owner, registration = _registration;
+    if (owner == null ||
+        registration == null ||
+        !await device.allowed() ||
+        e != _epoch) {
+      return false;
+    }
+    await device.showTest(
+      jsonEncode({'test': true, 'registrationId': registration}),
     );
-    _subscriptions.add(
-      FirebaseMessaging.onMessage.listen((m) async {
-        if (e != _epoch) return;
-        onUpdate();
-        try {
-          final hint = PushHint.parse(m.data);
-          if (hint != null &&
-              await suppressForeground?.call(hint.notificationId) == true) {
+    if (e != _epoch) {
+      await device.cancelTest();
+      return false;
+    }
+    return true;
+  }
+
+  Future<List<String>> _seen(String registration) async => (jsonDecode(
+    await _storage.read(key: 'mn_push_seen_$registration') ?? '[]',
+  ) as List).cast<String>();
+
+  Future<void> _remember(String id) async {
+    final registration = _registration;
+    if (registration == null) return;
+    final seen = await _seen(registration);
+    if (seen.contains(id)) return;
+    seen.add(id);
+    await _storage.write(
+      key: 'mn_push_seen_$registration',
+      value: jsonEncode(
+        seen.length > 200 ? seen.sublist(seen.length - 200) : seen,
+      ),
+    );
+  }
+
+  @override
+  Future<void> receive(String? notificationId) {
+    final e = _epoch;
+    return _alerts = _alerts
+        .catchError((_) {})
+        .then((_) async {
+          await _starting;
+          final owner = _owner, registration = _registration;
+          if (e != _epoch ||
+              owner == null ||
+              registration == null ||
+              !await device.allowed()) {
             return;
           }
+          final page = await repository.inbox(1, 'all', false);
           if (e != _epoch) return;
-          await presentPush(m, _local!);
-        } catch (_) {}
-      }),
-    );
-    _subscriptions.add(
-      FirebaseMessaging.onMessageOpenedApp.listen((m) {
-        handleTap(jsonEncode(m.data));
-      }),
-    );
-    final launch = await _local!.getNotificationAppLaunchDetails();
-    if (launch?.didNotificationLaunchApp == true) {
-      await handleTap(launch?.notificationResponse?.payload);
-    }
-    final initial = await messaging.getInitialMessage();
-    if (initial != null) await handleTap(jsonEncode(initial.data));
-    return e == _epoch;
+          final candidates = page.rows
+              .where(
+                (n) =>
+                    !n.read &&
+                    (notificationId != null
+                        ? n.id == notificationId
+                        : _seeded && !_known.contains(n.id)),
+              )
+              .toList();
+          _known.addAll(page.rows.map((n) => n.id));
+          while (_known.length > 200) {
+            _known.remove(_known.first);
+          }
+          _seeded = true;
+          for (final notification in candidates.reversed) {
+            if (e != _epoch ||
+                (await _seen(registration)).contains(notification.id)) {
+              continue;
+            }
+            if (await suppressForeground?.call(notification.id) == true) {
+              if (e == _epoch) await _remember(notification.id);
+              continue;
+            }
+            if (e != _epoch) return;
+            await device.show(
+              notification,
+              jsonEncode({
+                'notificationId': notification.id,
+                'registrationId': registration,
+              }),
+            );
+            if (e != _epoch) {
+              await device.cancel(notification.id);
+              return;
+            }
+            await _remember(notification.id);
+          }
+        })
+        .catchError((_) {
+          /* The inbox remains authoritative when OS presentation fails. */
+        });
   }
 
   Future<void> _register(String owner, String token, int e) async {
@@ -251,21 +395,23 @@ class PushService implements PushRegistrationService {
       return;
     }
     _registration = registration;
-    await _storage.write(
-      key: _bindingKey,
-      value: jsonEncode({'owner': owner, 'registration': registration}),
-    );
+    await _storeBinding(owner);
   }
 
   Future<void> handleTap(String? payload) async {
     if (payload == null || _owner == null) return;
     try {
-      final hint = PushHint.parse(jsonObject(jsonDecode(payload)));
+      final data = jsonObject(jsonDecode(payload));
+      if (data['test'] == true && data['registrationId'] == _registration) {
+        await onOpenInbox?.call();
+        return;
+      }
+      final hint = PushHint.parse(data);
       if (hint != null && hint.registrationId == _registration) {
         await onTap(hint.notificationId);
       }
     } catch (_) {
-      /* Untrusted payload cannot supply a route. */
+      /* Payloads cannot supply routes or select another account. */
     }
   }
 
@@ -273,21 +419,23 @@ class PushService implements PushRegistrationService {
   Future<void> disable() async {
     _epoch++;
     _owner = null;
+    _remoteReady = false;
     final registration = _registration;
     _registration = null;
-    for (final s in _subscriptions) {
-      await s.cancel();
+    _known.clear();
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
     }
     _subscriptions.clear();
-    await _registering;
+    try {
+      await _registering;
+    } catch (_) {}
     await _storage.delete(key: _bindingKey);
-    await _local?.cancelAll();
+    await device.cancelAll();
     if (registration != null) {
       try {
         await repository.unregister(registration);
-      } catch (_) {
-        /* Session revocation independently prevents server delivery. */
-      }
+      } catch (_) {}
     }
     if (Firebase.apps.isNotEmpty) {
       try {
@@ -301,8 +449,8 @@ class PushService implements PushRegistrationService {
   void dispose() {
     _epoch++;
     _owner = null;
-    for (final s in _subscriptions) {
-      s.cancel();
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
     }
     _subscriptions.clear();
   }

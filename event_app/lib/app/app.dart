@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -49,6 +51,18 @@ class _MarryNestAppState extends ConsumerState<MarryNestApp>
       ref.read(currentLocationProvider.notifier).resume();
       ref.read(authSessionProvider.notifier).refreshSession();
       ref.read(socketClientProvider)?.resume();
+      final owner = ref.read(communicationIdentityProvider);
+      if (owner != null) {
+        unawaited(
+          ref
+              .read(pushServiceProvider)
+              .start(owner)
+              .then((_) {
+                if (mounted) ref.invalidate(phoneNotificationStatusProvider);
+              })
+              .catchError((_) {}),
+        );
+      }
     } else if (state == AppLifecycleState.paused) {
       ref.read(socketClientProvider)?.suspend();
     }

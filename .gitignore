@@ -73,6 +73,13 @@ desktop.ini
 *.mdf
 *.ldf
 
+# Local notification configuration and Firebase server credentials.
+**/google-services.json
+**/GoogleService-Info.plist
+**/*firebase-adminsdk*.json
+/event_app/config/push.local.json
+/backend/.private/
+
 # =====================================
 # Python artifacts (if needed later)
 # =====================================
