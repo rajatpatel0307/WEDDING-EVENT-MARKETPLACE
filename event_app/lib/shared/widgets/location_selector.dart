@@ -149,13 +149,15 @@ class _LocationPicker extends ConsumerWidget {
           leading: const Icon(AppIcons.explore),
           title: Text(
             detection.isLoading
-                ? 'Finding your city...'
+                ? 'Finding your district...'
                 : 'Use my current location',
           ),
           subtitle: Text(
             error is DeviceLocationException
                 ? error.message
-                : 'Allow location access to automatically select your city.',
+                : detection.isLoading
+                ? 'Getting your location from your phone.'
+                : 'Allow location access to find your district.',
           ),
           trailing: detection.isLoading
               ? const SizedBox(

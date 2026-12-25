@@ -4,7 +4,9 @@ String _normalized(String value) =>
     value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
 String _cityName(String value) {
-  final normalized = _normalized(value);
+  final normalized = _normalized(
+    value.trim().replaceFirst(RegExp(r'\s+district$', caseSensitive: false), ''),
+  );
   return const {
         'bangalore': 'bengaluru',
         'bombay': 'mumbai',
@@ -12,6 +14,9 @@ String _cityName(String value) {
         'calcutta': 'kolkata',
         'madras': 'chennai',
         'newdelhi': 'delhi',
+        'raebareilly': 'raebareli',
+        'raibareli': 'raebareli',
+        'raibareilly': 'raebareli',
       }[normalized] ??
       normalized;
 }

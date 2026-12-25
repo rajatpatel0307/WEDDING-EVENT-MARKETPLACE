@@ -43,7 +43,7 @@ class CurrentLocationController extends Notifier<AsyncValue<void>> {
       }
       final match = matchDeviceCity(
         locations,
-        city: city.city,
+        city: city.locationName,
         region: city.region,
         country: city.country,
         countryCode: city.countryCode,
@@ -51,7 +51,7 @@ class CurrentLocationController extends Notifier<AsyncValue<void>> {
       if (match == null) {
         throw DeviceLocationException(
           DeviceLocationIssue.unavailable,
-          '${city.city} is not available in the marketplace yet. Choose a city below.',
+          '${city.locationName} is not available in the marketplace yet. Choose a city below.',
         );
       }
       ref.read(selectedLocationProvider.notifier).select(match);
