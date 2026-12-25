@@ -12,7 +12,8 @@ import '../widgets/auth_entry_scaffold.dart';
 import '../widgets/auth_recovery_steps.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.vendor = false});
+  final bool vendor;
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
       _ForgotPasswordScreenState();
@@ -37,7 +38,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     if (!mounted || result == null) return;
     ref.read(authFlowProvider.notifier).identify(_identifier.text);
     showAppSnackbar(context, result.message);
-    context.go('/auth/verify-reset-otp');
+    context.go(
+      widget.vendor ? '/vendor/verify-reset-otp' : '/auth/verify-reset-otp',
+    );
   }
 
   @override
@@ -77,7 +80,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               onPressed: _submit,
             ),
             const SizedBox(height: 14),
-            const Center(child: AuthBackLink()),
+            Center(child: _backLink(widget.vendor)),
           ],
         ),
       ),
@@ -86,7 +89,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 }
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
-  const ResetPasswordScreen({super.key});
+  const ResetPasswordScreen({super.key, this.vendor = false});
+  final bool vendor;
   @override
   ConsumerState<ResetPasswordScreen> createState() =>
       _ResetPasswordScreenState();
@@ -106,7 +110,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     if (!_form.currentState!.validate()) return;
     final token = ref.read(authFlowProvider).resetToken;
     if (token.isEmpty) {
-      context.go('/auth/forgot-password');
+      context.go(
+        widget.vendor ? '/vendor/forgot-password' : '/auth/forgot-password',
+      );
       return;
     }
     final result = await ref
@@ -178,10 +184,14 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               onPressed: _submit,
             ),
             const SizedBox(height: 14),
-            const Center(child: AuthBackLink()),
+            Center(child: _backLink(widget.vendor)),
           ],
         ),
       ),
     );
   }
 }
+
+Widget _backLink(bool vendor) => vendor
+    ? const AuthBackLink(label: 'Back to settings', path: '/vendor/settings')
+    : const AuthBackLink();

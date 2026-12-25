@@ -20,6 +20,11 @@ bool vendorAllowsUnapproved(String path) => const [
   '/vendor/onboarding',
   '/vendor/settings',
   '/vendor/account',
+  '/vendor/terms',
+  '/vendor/privacy',
+  '/vendor/forgot-password',
+  '/vendor/verify-reset-otp',
+  '/vendor/reset-password',
 ].contains(path);
 
 bool requiresSession(String path) =>

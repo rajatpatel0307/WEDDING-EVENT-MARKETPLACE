@@ -9,6 +9,7 @@ import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/auth/presentation/screens/password_screens.dart';
 import '../../features/auth/presentation/screens/legal_screen.dart';
 import '../../features/auth/presentation/screens/account_screen.dart';
+import '../../features/auth/presentation/screens/admin_access_screen.dart';
 import '../../features/auth/presentation/screens/edit_profile_screen.dart';
 import '../../features/auth/presentation/feature_access_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -63,7 +64,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         state.uri.queryParameters['redirect'] ??
             state.uri.queryParameters['next'],
       );
-      if (startup.isLoading || startup.hasError) {
+      if (startup.isLoading || startup.hasError || session.isLoading) {
         return path == '/splash'
             ? null
             : Uri(
@@ -74,29 +75,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ).toString();
       }
       if (path == '/splash' || path == '/onboarding') return next;
+      final user = session.asData?.value;
+      if (user?.role == 'Admin') return path == '/admin' ? null : '/admin';
+      if (path == '/admin') return '/home';
+      if (user?.role == 'Vendor' && !requiresVendor(path)) {
+        if (path == '/account') return '/vendor/account';
+        if (path == '/account/edit') return '/vendor/profile';
+        return '/vendor';
+      }
       if (path == '/sign-in') {
         return Uri(
           path: '/auth/login',
           queryParameters: {'redirect': next},
         ).toString();
       }
-      if (path == '/auth/reset-password' &&
-          ref.read(authFlowProvider).resetToken.isEmpty) {
-        return '/auth/forgot-password';
-      }
-      final user = session.asData?.value;
-      if (requiresSession(path) && !session.isLoading && user == null) {
+      if (requiresSession(path) && user == null) {
         return Uri(
           path: '/auth/login',
           queryParameters: {'redirect': safeDestination(state.uri.toString())},
         ).toString();
       }
       if (user != null && ['/auth/login', '/auth/signup'].contains(path)) {
-        return user.role == 'Customer'
-            ? next
-            : user.role == 'Vendor'
-            ? '/vendor'
-            : '/account';
+        return user.role == 'Customer' ? next : '/account';
       }
       if (user != null && requiresCustomer(path) && user.role != 'Customer') {
         return '/account';
@@ -109,21 +109,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return '/vendor/verification';
         }
       }
+      if ((path == '/auth/reset-password' || path == '/vendor/reset-password') &&
+          ref.read(authFlowProvider).resetToken.isEmpty) {
+        return requiresVendor(path)
+            ? '/vendor/forgot-password'
+            : '/auth/forgot-password';
+      }
       return null;
     },
-    errorBuilder: (context, state) => Scaffold(
-      appBar: const MarryNestAppBar(title: 'Page unavailable'),
-      body: EmptyState(
-        title: 'Let’s find your way',
-        message: 'This page is not available.',
-        action: PrimaryButton(
-          label: 'Home',
-          onPressed: () => context.go('/home'),
+    errorBuilder: (context, state) {
+      final vendor =
+          ref.read(authSessionProvider).asData?.value?.role == 'Vendor';
+      return Scaffold(
+        appBar: const MarryNestAppBar(title: 'Page unavailable'),
+        body: EmptyState(
+          title: 'Let’s find your way',
+          message: 'This page is not available.',
+          action: PrimaryButton(
+            label: vendor ? 'Vendor workspace' : 'Home',
+            onPressed: () => context.go(vendor ? '/vendor' : '/home'),
+          ),
         ),
-      ),
-    ),
+      );
+    },
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/admin', builder: (_, _) => const AdminAccessScreen()),
       GoRoute(path: '/onboarding', redirect: (_, _) => '/home'),
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
       GoRoute(

@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/vendor_workspace/vendor_workspace_ui.dart';
+import '../../features/auth/presentation/screens/legal_screen.dart';
+import '../../features/auth/presentation/screens/otp_screen.dart';
+import '../../features/auth/presentation/screens/password_screens.dart';
 import '../../features/chat/chat_ui.dart';
 import '../../features/notifications/notifications_ui.dart';
 import '../../core/theme/vendor_theme.dart';
@@ -9,6 +12,23 @@ import '../../core/theme/app_icons.dart';
 
 List<RouteBase> vendorRoutes() => [
   GoRoute(path: '/vendor', redirect: (_, _) => '/vendor/dashboard'),
+  for (final type in ['terms', 'privacy'])
+    GoRoute(
+      path: '/vendor/$type',
+      builder: (_, _) => LegalScreen(type: type),
+    ),
+  GoRoute(
+    path: '/vendor/forgot-password',
+    builder: (_, _) => const ForgotPasswordScreen(vendor: true),
+  ),
+  GoRoute(
+    path: '/vendor/verify-reset-otp',
+    builder: (_, _) => const OtpScreen(reset: true, vendor: true),
+  ),
+  GoRoute(
+    path: '/vendor/reset-password',
+    builder: (_, _) => const ResetPasswordScreen(vendor: true),
+  ),
   GoRoute(
     path: '/vendor/verification',
     builder: (_, _) => const VendorVerificationScreen(),

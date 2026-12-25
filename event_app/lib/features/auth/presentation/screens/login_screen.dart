@@ -41,6 +41,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _password.clear();
     ref.read(authFlowProvider.notifier).clear();
     ref.read(authSessionProvider.notifier).adopt(result.user);
+    if (result.user!.role == 'Admin') {
+      context.go('/admin');
+      return;
+    }
     showAppSnackbar(context, 'Welcome back to MarryNest.');
     context.go(
       result.user!.role == 'Customer'

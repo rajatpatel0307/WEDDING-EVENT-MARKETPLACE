@@ -74,7 +74,9 @@ class WorkspaceScaffold extends ConsumerWidget {
               icon: const Icon(AppIcons.back),
               onPressed: () async {
                 final handled = await Navigator.of(context).maybePop();
-                if (!handled && context.mounted) context.go('/account');
+                if (!handled && context.mounted) {
+                  context.go(vendor ? '/vendor' : '/account');
+                }
               },
             ),
             title: Text(
@@ -623,7 +625,8 @@ class _UnsavedWorkspaceFormState extends State<UnsavedWorkspaceForm> {
           if (context.canPop()) {
             context.pop(result);
           } else {
-            context.go('/account');
+            final vendor = GoRouterState.of(context).uri.path.startsWith('/vendor/');
+            context.go(vendor ? '/vendor' : '/account');
           }
         }
       }

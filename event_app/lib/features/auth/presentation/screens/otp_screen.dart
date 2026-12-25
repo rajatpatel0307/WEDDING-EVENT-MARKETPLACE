@@ -15,8 +15,8 @@ import '../widgets/auth_entry_scaffold.dart';
 import '../widgets/auth_recovery_steps.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
-  const OtpScreen({super.key, this.reset = false});
-  final bool reset;
+  const OtpScreen({super.key, this.reset = false, this.vendor = false});
+  final bool reset, vendor;
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
 }
@@ -93,7 +93,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         return;
       }
       ref.read(authFlowProvider.notifier).authorizeReset(result.resetToken!);
-      context.go('/auth/reset-password');
+      context.go(
+        widget.vendor ? '/vendor/reset-password' : '/auth/reset-password',
+      );
     } else {
       if (result.user == null) {
         setState(
@@ -103,8 +105,16 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       }
       ref.read(authSessionProvider.notifier).adopt(result.user);
       ref.read(authFlowProvider.notifier).clear();
+      if (result.user!.role == 'Admin') {
+        context.go('/admin');
+        return;
+      }
       showAppSnackbar(context, result.message);
-      context.go(result.user!.role == 'Customer' ? '/home' : '/account');
+      context.go(switch (result.user!.role) {
+        'Customer' => '/home',
+        'Vendor' => '/vendor',
+        _ => '/account',
+      });
     }
   }
 
@@ -247,7 +257,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                   label: widget.reset
                       ? 'Change email / phone'
                       : 'Back to sign in',
-                  path: widget.reset ? '/auth/forgot-password' : '/auth/login',
+                  path: widget.vendor
+                      ? '/vendor/forgot-password'
+                      : widget.reset
+                      ? '/auth/forgot-password'
+                      : '/auth/login',
                 ),
               ),
             ],

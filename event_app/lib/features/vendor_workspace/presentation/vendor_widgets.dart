@@ -71,6 +71,12 @@ class VendorScaffold extends ConsumerWidget {
     ref.watch(vendorLifecycleProvider);
     final user = ref.watch(authSessionProvider).asData?.value;
     final access = ref.watch(vendorAccessProvider);
+    final home = user?.vendor?.active == true &&
+        user?.vendor?.verificationStatus == 'Approved'
+        ? '/vendor/dashboard'
+        : '/vendor/verification';
+    final showBack =
+        context.canPop() || GoRouterState.of(context).uri.path != home;
     return Theme(
       data: verification ? vendorVerificationTheme() : vendorTheme(),
       child: Builder(
@@ -86,15 +92,18 @@ class VendorScaffold extends ConsumerWidget {
                 letterSpacing: -.2,
               ),
             ),
-            leading: BackButton(
-              onPressed: () async {
-                if (context.canPop()) {
-                  await Navigator.of(context).maybePop();
-                } else {
-                  context.go('/account');
-                }
-              },
-            ),
+            automaticallyImplyLeading: false,
+            leading: showBack
+                ? BackButton(
+                    onPressed: () async {
+                      if (context.canPop()) {
+                        await Navigator.of(context).maybePop();
+                      } else {
+                        context.go(home);
+                      }
+                    },
+                  )
+                : null,
             actions: [
               ...?actions,
               Builder(
@@ -303,15 +312,6 @@ class _VendorDrawer extends StatelessWidget {
                       ),
                     ),
               ],
-            const Divider(),
-            ListTile(
-              leading: const Icon(AppIcons.user, size: 18),
-              title: const Text('My Account'),
-              onTap: () {
-                Navigator.pop(context);
-                context.go('/account');
-              },
-            ),
           ],
         ),
       ),

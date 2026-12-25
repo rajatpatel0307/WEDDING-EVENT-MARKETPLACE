@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../vendor_workspace.dart';
+import '../../auth/presentation/widgets/sign_out.dart';
 import 'vendor_providers.dart';
 import 'vendor_widgets.dart';
 
@@ -295,10 +296,27 @@ class _RecordsState extends ConsumerState<VendorRecordsScreen> {
   }
 }
 
-class VendorSettingsScreen extends ConsumerWidget {
+class VendorSettingsScreen extends ConsumerStatefulWidget {
   const VendorSettingsScreen({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) => VendorScaffold(
+  ConsumerState<VendorSettingsScreen> createState() => _VendorSettingsState();
+}
+
+class _VendorSettingsState extends ConsumerState<VendorSettingsScreen> {
+  bool _signingOut = false;
+
+  Future<void> _signOut() async {
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
+    try {
+      await confirmSignOut(context, ref);
+    } finally {
+      if (mounted) setState(() => _signingOut = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => VendorScaffold(
     title: 'Settings',
     restricted: true,
     child: ListView(
@@ -343,7 +361,7 @@ class VendorSettingsScreen extends ConsumerWidget {
               ),
               (
                 'Reset password',
-                '/auth/forgot-password',
+                '/vendor/forgot-password',
                 AppIcons.lock,
                 'Manage access to your account',
               ),
@@ -354,21 +372,15 @@ class VendorSettingsScreen extends ConsumerWidget {
             [
               (
                 'Terms & conditions',
-                '/terms',
+                '/vendor/terms',
                 AppIcons.document,
                 'Platform terms of service',
               ),
               (
                 'Privacy policy',
-                '/privacy',
+                '/vendor/privacy',
                 AppIcons.shield,
                 'How your information is handled',
-              ),
-              (
-                'Logout & account',
-                '/account',
-                AppIcons.logout,
-                'Open your account controls',
               ),
             ],
           ),
@@ -381,16 +393,15 @@ class VendorSettingsScreen extends ConsumerWidget {
                   title: link.$1,
                   subtitle: link.$4,
                   icon: link.$3,
-                  onTap: () {
-                    if (link.$2 == '/account') {
-                      context.go(link.$2);
-                    } else {
-                      context.push(link.$2);
-                    }
-                  },
+                  onTap: () => context.push(link.$2),
                 ),
             ],
           ),
+        VendorNavigationRow(
+          title: _signingOut ? 'Signing out…' : 'Logout',
+          icon: AppIcons.logout,
+          onTap: _signOut,
+        ),
         const VendorPanel(
           title: 'Banking & payouts',
           icon: AppIcons.money,

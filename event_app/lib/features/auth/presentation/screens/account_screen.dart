@@ -8,6 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../design_system/components/ui_components.dart';
 import '../../auth.dart';
 import '../viewmodels/session_controller.dart';
+import '../widgets/sign_out.dart';
 
 const _supportEmail = 'support.marrynest@gmail.com';
 
@@ -45,26 +46,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (_signingOut || _refreshing) return;
     setState(() => _signingOut = true);
     try {
-      final confirm = await showConfirmationDialog(
-        context,
-        title: 'Logout',
-        message: 'Sign out of your MarryNest account?',
-        confirmLabel: 'Logout',
-      );
-      if (!confirm || !mounted) return;
-      Object? failure;
-      try {
-        await ref.read(authSessionProvider.notifier).signOut();
-      } catch (error) {
-        failure = error;
-      }
-      if (!mounted) return;
-      ref.read(authFlowProvider.notifier).clear();
-      context.go('/home');
-      showAppSnackbar(
-        context,
-        failure == null ? 'Signed out.' : 'Signed out on this device. Server revocation could not be confirmed.',
-      );
+      await confirmSignOut(context, ref);
     } finally {
       if (mounted) setState(() => _signingOut = false);
     }
