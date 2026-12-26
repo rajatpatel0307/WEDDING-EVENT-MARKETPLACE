@@ -34,7 +34,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Unable to forward the local backend on port 80
 
 Push-Location $appRoot
 try {
-    & flutter run -d $DeviceId "--$BuildMode" --dart-define-from-file=config/development.usb.json
+    $flutterArguments = @('run', '-d', $DeviceId, "--$BuildMode", '--dart-define-from-file=config/development.usb.json')
+    if (Test-Path -LiteralPath (Join-Path $appRoot 'config/push.local.json')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'android/app/google-services.json'))) {
+            throw 'Firebase push configuration exists, but android/app/google-services.json is missing.'
+        }
+        $flutterArguments += '--dart-define-from-file=config/push.local.json'
+    }
+    & flutter @flutterArguments
     if ($LASTEXITCODE -ne 0) { throw 'Flutter could not run the app.' }
 } finally {
     Pop-Location
